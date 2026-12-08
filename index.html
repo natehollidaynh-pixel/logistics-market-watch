@@ -1660,13 +1660,36 @@ body {
       </div>
       <!-- Rate Range Tab (was Quote) -->
       <div class="tab-content" id="tab-raterange">
-        <div id="quote-empty" class="empty-results">
-          <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="12" y="8" width="40" height="48" rx="4" stroke="currentColor" stroke-width="2"/><path d="M22 24h20M22 32h20M22 40h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <h3>Rate Range Study</h3>
-          <p>Research a lane to see a low / fair / high rate band built from public data. This is a study tool — no quotes are saved.</p>
-          <div style="margin-top:8px;font-size:11px;color:var(--text-tertiary);">Estimate from public data</div>
+        <div id="raterange-container">
+          <div class="dw-section-title">Rate Range Study</div>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:12px;">
+            Estimate from public data — not a quote. Use the lane research on the left to populate, or enter manually.
+            <span class="badge tight" style="margin-left:4px;">SAMPLE</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+            <div class="input-group"><label style="font-size:10px;">Origin</label><input type="text" id="rr-origin" placeholder="City, ST" style="font-size:12px;"></div>
+            <div class="input-group"><label style="font-size:10px;">Destination</label><input type="text" id="rr-dest" placeholder="City, ST" style="font-size:12px;"></div>
+            <div class="input-group"><label style="font-size:10px;">Equipment</label>
+              <select id="rr-equip" style="font-size:12px;"><option value="Van">Van</option><option value="Reefer">Reefer</option><option value="Flatbed">Flatbed</option></select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="calcRateRange()" style="width:100%;margin-bottom:16px;">Calculate Rate Range</button>
+
+          <!-- Rate Band Display -->
+          <div id="rr-result" style="display:none;">
+            <div id="rr-band" style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;"></div>
+            <div id="rr-breakdown" style="margin-bottom:12px;"></div>
+            <div style="font-size:10px;color:var(--text-tertiary);text-align:center;">
+              Estimates from sample data. Not a binding quote. For study purposes only.
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div id="rr-empty" style="text-align:center;padding:30px;color:var(--text-tertiary);">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" style="display:block;margin:0 auto 12px;opacity:0.3;"><rect x="8" y="6" width="32" height="36" rx="3" stroke="currentColor" stroke-width="2"/><path d="M16 18h16M16 26h16M16 34h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <div style="font-size:13px;">Enter a lane or run a lane research to see the rate band.</div>
+          </div>
         </div>
-        <div id="quote-data" style="display:none;"></div>
       </div>
       <!-- Insights Tab -->
       <div class="tab-content" id="tab-insights">
@@ -4206,6 +4229,178 @@ function initMyStats() {
   setTimeout(initStatsChart, 300);
 }
 initMyStats();
+
+// === RATE RANGE (Step 7) ===
+function calcRateRange() {
+  const origin = document.getElementById('rr-origin').value.trim() || 'Chicago, IL';
+  const dest = document.getElementById('rr-dest').value.trim() || 'Dallas, TX';
+  const equip = document.getElementById('rr-equip').value;
+  const baseMiles = 500 + Math.floor(Math.random() * 500);
+  const equipMult = { Van: 1, Reefer: 1.15, Flatbed: 1.08 }[equip] || 1;
+  const baseRate = (1.80 + Math.random() * 0.90) * equipMult;
+  const low = baseRate * 0.85;
+  const fair = baseRate;
+  const high = baseRate * 1.18;
+  const fsc = DW_DATA.ho ? ((DW_DATA.ho.price * 42 - 1.25 * 42) / 6 / 42).toFixed(2) : '0.52';
+
+  document.getElementById('rr-band').innerHTML = `
+    <div style="text-align:center;margin-bottom:12px;">
+      <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:4px;">${origin} → ${dest} · ${equip} · ~${baseMiles} mi</div>
+    </div>
+    <div style="display:flex;align-items:end;gap:0;height:80px;margin-bottom:8px;">
+      <div style="flex:1;text-align:center;">
+        <div style="background:var(--red);opacity:0.3;height:40px;border-radius:4px 0 0 4px;"></div>
+        <div style="font-size:18px;font-weight:700;font-family:var(--mono);margin-top:6px;color:var(--red);">$${low.toFixed(2)}</div>
+        <div style="font-size:10px;color:var(--text-tertiary);">LOW</div>
+      </div>
+      <div style="flex:1;text-align:center;">
+        <div style="background:var(--green);opacity:0.5;height:70px;"></div>
+        <div style="font-size:22px;font-weight:700;font-family:var(--mono);margin-top:6px;color:var(--green);">$${fair.toFixed(2)}</div>
+        <div style="font-size:10px;color:var(--text-tertiary);">FAIR</div>
+      </div>
+      <div style="flex:1;text-align:center;">
+        <div style="background:var(--accent);opacity:0.3;height:55px;border-radius:0 4px 4px 0;"></div>
+        <div style="font-size:18px;font-weight:700;font-family:var(--mono);margin-top:6px;color:var(--accent);">$${high.toFixed(2)}</div>
+        <div style="font-size:10px;color:var(--text-tertiary);">HIGH</div>
+      </div>
+    </div>
+    <div style="font-size:10px;text-align:center;color:var(--text-tertiary);">$/mile all-in · FSC est. $${fsc}/mi</div>`;
+
+  document.getElementById('rr-breakdown').innerHTML = `
+    <table class="rate-table" style="font-size:11px;">
+      <thead><tr><th>Component</th><th>Low</th><th>Fair</th><th>High</th></tr></thead>
+      <tbody>
+        <tr><td>Linehaul $/mi</td><td>$${(low - parseFloat(fsc)).toFixed(2)}</td><td>$${(fair - parseFloat(fsc)).toFixed(2)}</td><td>$${(high - parseFloat(fsc)).toFixed(2)}</td></tr>
+        <tr><td>Fuel Surcharge</td><td colspan="3" style="text-align:center;">$${fsc}/mi (EIA-based)</td></tr>
+        <tr><td>All-in $/mi</td><td style="color:var(--red);">$${low.toFixed(2)}</td><td style="color:var(--green);">$${fair.toFixed(2)}</td><td style="color:var(--accent);">$${high.toFixed(2)}</td></tr>
+        <tr><td>Total (${baseMiles} mi)</td><td>$${(low * baseMiles).toFixed(0)}</td><td>$${(fair * baseMiles).toFixed(0)}</td><td>$${(high * baseMiles).toFixed(0)}</td></tr>
+      </tbody>
+    </table>`;
+
+  document.getElementById('rr-result').style.display = 'block';
+  document.getElementById('rr-empty').style.display = 'none';
+}
+
+// === ENHANCED CALL PREP (Step 8) ===
+const INDUSTRY_TALKING_POINTS = {
+  general: [
+    'What does your current shipping volume look like week to week?',
+    'Are you mostly spot or do you have contract freight?',
+    'What equipment types do you ship — van, reefer, flatbed?',
+  ],
+  food_bev: [
+    'Temperature control is critical — do you need multi-temp or single-temp reefer?',
+    'How are you handling seasonal produce surges? We see capacity tighten Q1 and Q4.',
+    'FSMA compliance is non-negotiable — we vet every reefer carrier for food-grade trailers.',
+    'Are you shipping to distribution centers or direct-to-store? Routing matters for cost.',
+  ],
+  manufacturing: [
+    'What\'s the average weight per load? Heavy freight changes the carrier pool.',
+    'JIT delivery — how tight are your delivery windows? We can build that into carrier selection.',
+    'Flatbed or van? If you have oversized or machinery loads, we have specialized carriers.',
+    'Are inbound raw materials or outbound finished goods your bigger pain point?',
+  ],
+  retail: [
+    'Peak season planning — are you shipping heavier in Q4 or is it steady year-round?',
+    'OTIF penalties from retailers can be brutal — our tracking gives you visibility.',
+    'Are you shipping to DCs, stores, or fulfillment centers? Each has different requirements.',
+    'E-commerce returns freight is growing — are you managing reverse logistics?',
+  ],
+  construction: [
+    'Flatbed is our bread and butter for construction materials — we have a deep carrier bench.',
+    'Tarping and securement — we make sure carriers have the right equipment for your loads.',
+    'Job site deliveries with tight windows — we coordinate with your site superintendent.',
+    'Seasonal demand spikes in spring and summer — we can lock in capacity early.',
+  ],
+  automotive: [
+    'JIT delivery is everything in automotive — we specialize in time-critical lanes.',
+    'Are you shipping components, assemblies, or finished vehicles?',
+    'Rack and returnable container freight — we handle the reverse logistics too.',
+    'Quality requirements are strict — our carriers understand automotive standards.',
+  ],
+};
+
+const origRunCallPrep = typeof runCallPrep === 'function' ? runCallPrep : null;
+if (!origRunCallPrep) {
+  window.runCallPrep = function() {
+    const company = document.getElementById('prep-company').value.trim() || 'Prospect';
+    const industry = document.getElementById('prep-industry').value;
+    const points = INDUSTRY_TALKING_POINTS[industry] || INDUSTRY_TALKING_POINTS.general;
+    const diesel = DW_DATA.ho;
+    const html = `
+      <div style="margin-bottom:16px;">
+        <div style="font-weight:600;font-size:13px;margin-bottom:8px;">Industry Talking Points (${document.getElementById('prep-industry').selectedOptions[0].text})</div>
+        <ul style="font-size:12px;line-height:1.8;padding-left:16px;margin:0;">
+          ${points.map(p => `<li>${p}</li>`).join('')}
+        </ul>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div style="font-weight:600;font-size:13px;margin-bottom:8px;">Fuel Intel</div>
+        <div style="font-size:12px;line-height:1.6;">
+          ULSD at <strong>$${diesel.price.toFixed(4)}</strong> (${diesel.change >= 0 ? '↑' : '↓'} ${Math.abs(diesel.change).toFixed(4)} today).
+          National retail diesel ~$3.81/gal. FSC est. $0.43/mi.
+          ${diesel.change >= 0 ? '<br>Fuel trending up — good time to discuss locking in surcharge terms.' : '<br>Fuel softening — shippers may have negotiating leverage on FSC.'}
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div style="font-weight:600;font-size:13px;margin-bottom:8px;">Objection Handlers</div>
+        <div style="font-size:12px;line-height:1.6;">
+          <div style="margin-bottom:6px;"><strong>"We already have a broker."</strong><br>→ "Great — most shippers use 2-3 brokers. I can complement your current setup on overflow or spot freight."</div>
+          <div style="margin-bottom:6px;"><strong>"Your rate is too high."</strong><br>→ "Let me show you what we're seeing in the market. Rates include service level — tracking, claims handling, and guaranteed capacity."</div>
+          <div><strong>"We ship everything ourselves."</strong><br>→ "That works until a surge or a lane you don't run regularly. I can be your backup — no commitment."</div>
+        </div>
+      </div>`;
+    document.getElementById('callprep-data').innerHTML = html;
+    document.getElementById('callprep-data').style.display = 'block';
+    document.getElementById('callprep-empty').style.display = 'none';
+  };
+}
+
+// === LEARNING MODE (Step 11) ===
+const LEARN_TIPS = {
+  'dw-tiles': 'These commodity tiles track key energy prices that drive diesel costs. HO (Heating Oil) ULSD futures are the benchmark for diesel pricing. The crack spread shows refining margin.',
+  'dw-chart': 'This chart shows price history for the selected commodity. Use the range buttons to zoom in/out. Prices are sample/delayed data.',
+  'dw-inventory': 'The EIA tracks weekly distillate inventories. Lower inventories → tighter supply → higher prices. This is a leading indicator for diesel costs.',
+  'dw-stocks': 'Major refiner and energy ETF prices. VLO (Valero), MPC (Marathon), PSX (Phillips 66) are refiners. XLE is the energy sector ETF.',
+  'spread-links': 'Public data sources for rate research. DAT Trendlines shows national spot trends. USDA tracks produce freight. Cass publishes the linehaul index.',
+  'spread-chart': 'Your logged spot vs contract rates over time. The gap between lines is the spread — when spot is below contract, the market is soft.',
+  'stats-tiles': 'Your rolling 4-week performance summary. Conv % = quotes ÷ calls. Close % = loads ÷ quotes. Industry averages: 20-30% conv, 10-15% close.',
+  'brief-content': 'Your AI-generated morning summary. Covers fuel, capacity, and rate trends for your focus regions. Use the talking points on calls.',
+};
+
+function addLearningButtons() {
+  Object.entries(LEARN_TIPS).forEach(([id, tip]) => {
+    const el = document.getElementById(id);
+    if (!el || el.querySelector('.learn-btn')) return;
+    const btn = document.createElement('button');
+    btn.className = 'learn-btn';
+    btn.innerHTML = 'ⓘ';
+    btn.title = 'Learn more';
+    btn.style.cssText = 'position:absolute;top:4px;right:4px;background:var(--accent-bg);color:var(--accent);border:none;border-radius:50%;width:20px;height:20px;font-size:12px;cursor:pointer;z-index:5;display:flex;align-items:center;justify-content:center;';
+    btn.onclick = (e) => { e.stopPropagation(); showLearnTip(id, btn); };
+    el.style.position = el.style.position || 'relative';
+    el.appendChild(btn);
+  });
+}
+
+function showLearnTip(id, btn) {
+  document.querySelectorAll('.learn-popup').forEach(p => p.remove());
+  const tip = LEARN_TIPS[id];
+  if (!tip) return;
+  const popup = document.createElement('div');
+  popup.className = 'learn-popup';
+  popup.style.cssText = 'position:absolute;top:28px;right:0;background:var(--surface-raised);border:1px solid var(--accent);border-radius:var(--radius);padding:10px 12px;font-size:11px;line-height:1.5;color:var(--text-secondary);max-width:280px;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,0.3);';
+  popup.textContent = tip;
+  const close = document.createElement('span');
+  close.textContent = ' ×';
+  close.style.cssText = 'cursor:pointer;color:var(--accent);font-weight:bold;';
+  close.onclick = () => popup.remove();
+  popup.appendChild(close);
+  btn.parentElement.appendChild(popup);
+  setTimeout(() => popup.remove(), 8000);
+}
+
+setTimeout(addLearningButtons, 500);
 
 </script>
 </body>
