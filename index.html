@@ -1578,10 +1578,49 @@ body {
       <!-- Spread Tab -->
       <div class="tab-content" id="tab-spread">
         <div id="spread-container">
-          <div class="empty-results">
-            <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><path d="M12 44l10-8 8 6 8-12 12 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 28l10 4 8-10 8 2 12-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
-            <h3>Spot vs Contract Spread</h3>
-            <p>Track weekly spot and contract rates, view the spread chart, and use reference links to public freight data sources.</p>
+          <!-- Source Links -->
+          <div class="dw-section-title">Reference Links</div>
+          <div id="spread-links" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;"></div>
+
+          <!-- Weekly Entry Box -->
+          <div class="dw-section-title">Weekly Rate Entry
+            <span id="spread-last-updated" style="font-weight:400;font-size:10px;color:var(--text-tertiary);margin-left:auto;"></span>
+            <span id="spread-stale-badge" style="display:none;background:var(--amber);color:#fff;font-size:9px;padding:2px 6px;border-radius:3px;font-weight:600;margin-left:6px;">7+ DAYS</span>
+          </div>
+          <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+              <div class="input-group"><label style="font-size:10px;">Week of</label><input type="date" id="sp-week" style="font-size:12px;"></div>
+              <div class="input-group"><label style="font-size:10px;">Equipment</label>
+                <select id="sp-equip" style="font-size:12px;"><option value="van">Van</option><option value="reefer">Reefer</option><option value="flatbed">Flatbed</option></select>
+              </div>
+              <div class="input-group"><label style="font-size:10px;">Spot $/mi</label><input type="number" id="sp-spot" step="0.01" placeholder="2.45" style="font-size:12px;"></div>
+              <div class="input-group"><label style="font-size:10px;">Contract $/mi</label><input type="number" id="sp-contract" step="0.01" placeholder="2.60" style="font-size:12px;"></div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:end;">
+              <div class="input-group" style="flex:1;"><label style="font-size:10px;">Note (optional)</label><input type="text" id="sp-note" placeholder="Market note..." style="font-size:12px;"></div>
+              <button class="btn btn-primary" onclick="addSpreadEntry()" style="height:36px;font-size:12px;white-space:nowrap;">Save Entry</button>
+            </div>
+          </div>
+
+          <!-- Past Entries Table -->
+          <div id="spread-entries" style="margin-bottom:16px;"></div>
+
+          <!-- Equipment Toggle -->
+          <div style="display:flex;gap:4px;margin-bottom:8px;">
+            <button class="dw-ranges-btn active" onclick="setSpreadEquip('van')" id="sp-eq-van" style="font-size:11px;padding:3px 10px;border-radius:4px;border:1px solid var(--border);background:var(--accent);color:#fff;cursor:pointer;">Van</button>
+            <button class="dw-ranges-btn" onclick="setSpreadEquip('reefer')" id="sp-eq-reefer" style="font-size:11px;padding:3px 10px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;">Reefer</button>
+            <button class="dw-ranges-btn" onclick="setSpreadEquip('flatbed')" id="sp-eq-flatbed" style="font-size:11px;padding:3px 10px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;">Flatbed</button>
+          </div>
+
+          <!-- Spread Chart -->
+          <div class="dw-chart-wrap">
+            <div class="dw-ranges" id="sp-ranges">
+              <button class="active" onclick="setSpreadRange('3M')">3M</button>
+              <button onclick="setSpreadRange('6M')">6M</button>
+              <button onclick="setSpreadRange('1Y')">1Y</button>
+              <button onclick="setSpreadRange('All')">All</button>
+            </div>
+            <div class="dw-chart" id="spread-chart" style="height:300px;"></div>
           </div>
         </div>
       </div>
@@ -3731,6 +3770,129 @@ function initDieselWatch() {
   setTimeout(initDWChart, 100);
 }
 initDieselWatch();
+
+// === SPREAD TAB ===
+const SPREAD_LINKS = [
+  { label: 'DAT Trendlines', url: 'https://www.dat.com/trendlines' },
+  { label: 'DAT Van Rates', url: 'https://www.dat.com/trendlines/van/national-rates' },
+  { label: 'USDA Truck Rate Report', url: 'https://mymarketnews.ams.usda.gov/viewReport/2375' },
+  { label: 'Cass Linehaul Index', url: 'https://www.cassinfo.com/freight-audit-payment/cass-transportation-indexes/truckload-linehaul-index' },
+  { label: 'EIA Diesel Prices', url: 'https://www.eia.gov/petroleum/gasdiesel/' },
+];
+const SP_KEY = 'lmw_spread_entries';
+let spChart = null, spSpotSeries = null, spContractSeries = null, spSpreadSeries = null;
+let spEquip = 'van', spRange = '3M';
+
+function getSpreadEntries() { return JSON.parse(localStorage.getItem(SP_KEY) || '[]'); }
+function saveSpreadEntries(e) { localStorage.setItem(SP_KEY, JSON.stringify(e)); }
+
+function renderSpreadLinks() {
+  document.getElementById('spread-links').innerHTML = SPREAD_LINKS.map(l =>
+    `<a href="${l.url}" target="_blank" rel="noopener" style="font-size:11px;padding:5px 10px;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--accent);text-decoration:none;white-space:nowrap;">${l.label} ↗</a>`
+  ).join('');
+}
+
+function addSpreadEntry() {
+  const week = document.getElementById('sp-week').value;
+  const equip = document.getElementById('sp-equip').value;
+  const spot = parseFloat(document.getElementById('sp-spot').value);
+  const contract = parseFloat(document.getElementById('sp-contract').value);
+  const note = document.getElementById('sp-note').value.trim();
+  if (!week || isNaN(spot) || isNaN(contract)) return alert('Fill in week, spot, and contract fields.');
+  const entries = getSpreadEntries();
+  entries.push({ id: Date.now(), week, equip, spot, contract, note, created: new Date().toISOString() });
+  entries.sort((a, b) => a.week.localeCompare(b.week));
+  saveSpreadEntries(entries);
+  document.getElementById('sp-spot').value = '';
+  document.getElementById('sp-contract').value = '';
+  document.getElementById('sp-note').value = '';
+  renderSpreadEntries();
+  updateSpreadChart();
+}
+
+function deleteSpreadEntry(id) {
+  const entries = getSpreadEntries().filter(e => e.id !== id);
+  saveSpreadEntries(entries);
+  renderSpreadEntries();
+  updateSpreadChart();
+}
+
+function renderSpreadEntries() {
+  const entries = getSpreadEntries();
+  const el = document.getElementById('spread-entries');
+  const last = entries[entries.length - 1];
+  const updEl = document.getElementById('spread-last-updated');
+  const staleEl = document.getElementById('spread-stale-badge');
+  if (last) {
+    updEl.textContent = 'Last updated: ' + new Date(last.created).toLocaleDateString();
+    const daysSince = (Date.now() - new Date(last.created).getTime()) / 86400000;
+    staleEl.style.display = daysSince > 7 ? 'inline' : 'none';
+  } else { updEl.textContent = ''; staleEl.style.display = 'none'; }
+
+  if (!entries.length) { el.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text-tertiary);font-size:12px;">No entries yet. Add your first weekly rate above.</div>'; return; }
+  const last10 = entries.slice(-10).reverse();
+  el.innerHTML = `<table class="rate-table" style="font-size:11px;">
+    <thead><tr><th>Week</th><th>Equip</th><th>Spot</th><th>Contract</th><th>Spread</th><th>Note</th><th></th></tr></thead>
+    <tbody>${last10.map(e => {
+      const sp = (e.spot - e.contract).toFixed(2);
+      const spColor = e.spot > e.contract ? 'var(--red)' : 'var(--green)';
+      return `<tr><td>${e.week}</td><td>${e.equip}</td><td>$${e.spot.toFixed(2)}</td><td>$${e.contract.toFixed(2)}</td>
+        <td style="color:${spColor};font-family:var(--mono);">${sp > 0 ? '+' : ''}${sp}</td><td>${e.note || '—'}</td>
+        <td><button onclick="deleteSpreadEntry(${e.id})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;">×</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+function setSpreadEquip(eq) {
+  spEquip = eq;
+  ['van','reefer','flatbed'].forEach(e => {
+    const btn = document.getElementById('sp-eq-' + e);
+    if (btn) { btn.style.background = e === eq ? 'var(--accent)' : 'transparent'; btn.style.color = e === eq ? '#fff' : 'var(--text-secondary)'; }
+  });
+  updateSpreadChart();
+}
+
+function setSpreadRange(range) {
+  spRange = range;
+  document.querySelectorAll('#sp-ranges button').forEach(b => b.classList.toggle('active', b.textContent === range));
+  updateSpreadChart();
+}
+
+function initSpreadChart() {
+  const container = document.getElementById('spread-chart');
+  if (!container || typeof LightweightCharts === 'undefined') return;
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  spChart = LightweightCharts.createChart(container, {
+    width: container.clientWidth, height: 300,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: isDark ? '#9aa5b8' : '#5a6577' },
+    grid: { vertLines: { color: isDark ? '#1e2a3d' : '#eef1f5' }, horzLines: { color: isDark ? '#1e2a3d' : '#eef1f5' } },
+    crosshair: { mode: 0 },
+    rightPriceScale: { borderVisible: false },
+    timeScale: { borderVisible: false },
+  });
+  spSpotSeries = spChart.addLineSeries({ color: '#ef4444', lineWidth: 2, title: 'Spot' });
+  spContractSeries = spChart.addLineSeries({ color: '#2563eb', lineWidth: 2, title: 'Contract' });
+  updateSpreadChart();
+  new ResizeObserver(() => spChart?.applyOptions({ width: container.clientWidth })).observe(container);
+}
+
+function updateSpreadChart() {
+  if (!spSpotSeries) return;
+  const entries = getSpreadEntries().filter(e => e.equip === spEquip);
+  const rangeDays = { '3M': 90, '6M': 180, '1Y': 365, 'All': 99999 }[spRange] || 90;
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - rangeDays);
+  const filtered = entries.filter(e => new Date(e.week) >= cutoff);
+  spSpotSeries.setData(filtered.map(e => ({ time: e.week, value: e.spot })));
+  spContractSeries.setData(filtered.map(e => ({ time: e.week, value: e.contract })));
+  if (filtered.length) spChart.timeScale().fitContent();
+}
+
+function initSpread() {
+  renderSpreadLinks();
+  renderSpreadEntries();
+  document.getElementById('sp-week').value = new Date().toISOString().slice(0, 10);
+  setTimeout(initSpreadChart, 200);
+}
+initSpread();
 
 </script>
 </body>
