@@ -1,0 +1,3485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1e293b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LMW">
+<title>Logistics Market Watch</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Logistics Market Watch — freight market analysis tool
+   Layout: sidebar nav + main split (research panel / rate range)
+   Palette: deep navy + steel + signal greens/ambers for rate indicators */
+
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border: #e2e6ed;
+  --border-subtle: #eef1f5;
+  --text: #1a2332;
+  --text-secondary: #5a6577;
+  --text-tertiary: #8a94a6;
+  --navy: #0f2b4c;
+  --navy-light: #1a3d6e;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-bg: #eff4ff;
+  --green: #059669;
+  --green-bg: #ecfdf5;
+  --amber: #d97706;
+  --amber-bg: #fffbeb;
+  --red: #dc2626;
+  --red-bg: #fef2f2;
+  --chart-line: #2563eb;
+  --chart-area: rgba(37,99,235,0.08);
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'DM Sans', system-ui, sans-serif;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 3px rgba(15,43,76,0.06), 0 1px 2px rgba(15,43,76,0.04);
+  --shadow-lg: 0 4px 16px rgba(15,43,76,0.08);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1220;
+    --surface: #151e2d;
+    --surface-raised: #1a2538;
+    --border: #263045;
+    --border-subtle: #1e2a3d;
+    --text: #e4e8ef;
+    --text-secondary: #9aa5b8;
+    --text-tertiary: #6b7a90;
+    --accent-bg: #172040;
+    --green-bg: #0a2a1e;
+    --amber-bg: #2a1f0a;
+    --red-bg: #2a0a0a;
+    --chart-area: rgba(37,99,235,0.15);
+    --shadow: 0 1px 3px rgba(0,0,0,0.2);
+    --shadow-lg: 0 4px 16px rgba(0,0,0,0.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1220;
+  --surface: #151e2d;
+  --surface-raised: #1a2538;
+  --border: #263045;
+  --border-subtle: #1e2a3d;
+  --text: #e4e8ef;
+  --text-secondary: #9aa5b8;
+  --text-tertiary: #6b7a90;
+  --accent-bg: #172040;
+  --green-bg: #0a2a1e;
+  --amber-bg: #2a1f0a;
+  --red-bg: #2a0a0a;
+  --chart-area: rgba(37,99,235,0.15);
+  --shadow: 0 1px 3px rgba(0,0,0,0.2);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.3);
+  color-scheme: dark;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Top bar */
+.topbar {
+  background: var(--navy);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  height: 56px;
+  flex-shrink: 0;
+}
+.topbar .logo {
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.topbar .logo svg { flex-shrink: 0; }
+.topbar .divider {
+  width: 1px;
+  height: 28px;
+  background: rgba(255,255,255,0.15);
+}
+.topbar .subtitle {
+  font-size: 13px;
+  color: rgba(255,255,255,0.6);
+  font-weight: 500;
+}
+.topbar .status-pill {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(5,150,105,0.2);
+  color: #34d399;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+.topbar .status-pill .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* Main layout */
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; }
+  .research-panel { border-right: none !important; border-bottom: 1px solid var(--border); }
+}
+
+/* Research panel (left) */
+.research-panel {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.panel-header h2 {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  letter-spacing: -0.2px;
+}
+
+/* Lane input */
+.lane-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.input-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.input-group {
+  flex: 1;
+  position: relative;
+}
+.input-group label {
+  position: absolute;
+  top: -8px;
+  left: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-tertiary);
+  background: var(--surface);
+  padding: 0 4px;
+  z-index: 1;
+}
+.input-group input, .input-group select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface);
+  transition: border-color 0.15s;
+}
+.input-group input:focus, .input-group select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.input-group input::placeholder {
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+.swap-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.swap-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.options-row {
+  display: flex;
+  gap: 8px;
+}
+.options-row .input-group { flex: 1; }
+
+.research-btn {
+  width: 100%;
+  padding: 11px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.research-btn:hover { background: var(--accent-hover); }
+.research-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.research-btn .spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Research feed */
+.research-feed {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 24px;
+}
+.feed-empty {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.feed-empty svg {
+  display: block;
+  margin: 0 auto 16px;
+  opacity: 0.3;
+}
+.research-step {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.step-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 10px;
+}
+.step-icon.searching { background: var(--accent-bg); color: var(--accent); }
+.step-icon.found { background: var(--green-bg); color: var(--green); }
+.step-icon.warning { background: var(--amber-bg); color: var(--amber); }
+.step-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.step-detail {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  padding-left: 28px;
+}
+.step-detail code {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: var(--accent-bg);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--accent);
+}
+
+/* Right panel */
+.results-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.results-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  padding: 0 12px;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.tab-btn {
+  padding: 12px 12px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tab-btn svg { flex-shrink: 0; opacity: 0.5; }
+.tab-btn:hover { color: var(--text-secondary); }
+.tab-btn:hover svg { opacity: 0.8; }
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.tab-btn.active svg { opacity: 1; }
+.tab-sep {
+  width: 1px;
+  background: var(--border-subtle);
+  margin: 8px 4px;
+  flex-shrink: 0;
+}
+
+.results-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* KPI tiles */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.kpi-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-tertiary);
+  margin-bottom: 6px;
+}
+.kpi-value {
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+}
+.kpi-change {
+  font-size: 11px;
+  font-weight: 600;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.kpi-change.up { color: var(--red); }
+.kpi-change.down { color: var(--green); }
+.kpi-change.neutral { color: var(--text-tertiary); }
+
+/* Rate table */
+.section-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  letter-spacing: -0.2px;
+}
+.rate-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-bottom: 24px;
+}
+.rate-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-tertiary);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.rate-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-variant-numeric: tabular-nums;
+}
+.rate-table tr:hover td { background: var(--accent-bg); }
+.rate-table .rate-val {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.rate-table .best { color: var(--green); }
+.rate-table .mid { color: var(--amber); }
+.rate-table .high { color: var(--red); }
+
+/* Badge/pill */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+.badge.tight { background: var(--red-bg); color: var(--red); }
+.badge.balanced { background: var(--green-bg); color: var(--green); }
+.badge.loose { background: var(--amber-bg); color: var(--amber); }
+.badge.reefer { background: var(--accent-bg); color: var(--accent); }
+.badge.flatbed { background: var(--amber-bg); color: var(--amber); }
+.badge.dry-van { background: var(--green-bg); color: var(--green); }
+
+/* Chart area */
+.chart-container {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow);
+}
+.chart-container .chart-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.chart-container .chart-title span {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+.chart-svg { width: 100%; height: auto; display: block; }
+
+/* Quote builder */
+.quote-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.quote-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.quote-header h3 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+.quote-header .quote-id {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.quote-breakdown {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+.quote-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.quote-line .ql-label { color: var(--text-secondary); }
+.quote-line .ql-val {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.quote-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 16px 0 0;
+  border-top: 2px solid var(--border);
+  margin-top: 4px;
+}
+.quote-total .qt-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.quote-total .qt-val {
+  font-family: var(--mono);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: -0.5px;
+}
+.quote-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.btn {
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-outline {
+  background: transparent;
+  border: 1.5px solid var(--border);
+  color: var(--text);
+}
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Insights */
+.insight-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.insight-card h4 {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.insight-card p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.insight-card .i-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+/* Empty state */
+.empty-results {
+  text-align: center;
+  padding: 80px 40px;
+  color: var(--text-tertiary);
+}
+.empty-results svg {
+  display: block;
+  margin: 0 auto 20px;
+  opacity: 0.25;
+}
+.empty-results h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.empty-results p { font-size: 13px; line-height: 1.6; max-width: 360px; margin: 0 auto; }
+
+/* Info buttons */
+.info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: all 0.15s;
+  vertical-align: middle;
+  margin-left: 4px;
+  flex-shrink: 0;
+  line-height: 1;
+  padding: 0;
+  position: relative;
+}
+.info-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.info-btn.active {
+  border-color: var(--accent);
+  color: #fff;
+  background: var(--accent);
+}
+
+.info-popover {
+  position: fixed;
+  z-index: 1000;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 16px;
+  animation: popIn 0.15s ease;
+  pointer-events: auto;
+}
+@keyframes popIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.info-popover .ip-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.info-popover .ip-close {
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+.info-popover .ip-close:hover { background: var(--accent-bg); color: var(--text); }
+.info-popover .ip-body {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.info-popover .ip-body strong { color: var(--text); font-weight: 600; }
+.info-popover .ip-body .ip-formula {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11px;
+  background: var(--bg);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  margin: 8px 0;
+  color: var(--accent);
+}
+.info-popover .ip-body .ip-context {
+  display: block;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  font-style: italic;
+  color: var(--text-tertiary);
+}
+.info-popover .ip-arrow {
+  position: absolute;
+  top: -6px;
+  left: 24px;
+  width: 12px;
+  height: 6px;
+  overflow: hidden;
+}
+.info-popover .ip-arrow::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 1px;
+  width: 10px;
+  height: 10px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  transform: rotate(45deg);
+}
+
+.kpi-label, .section-title, th {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Call Prep */
+.prep-section { margin-bottom: 20px; }
+.prep-section-title {
+  font-size: 13px; font-weight: 700; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+  text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary);
+}
+.prep-section-title .ps-icon {
+  width: 20px; height: 20px; border-radius: 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; flex-shrink: 0;
+}
+.prep-input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.prep-input-row .input-group { flex: 1; }
+.talking-point {
+  background: var(--surface-raised); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px; margin-bottom: 8px;
+  box-shadow: var(--shadow);
+}
+.talking-point .tp-topic {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.5px; color: var(--accent); margin-bottom: 4px;
+}
+.talking-point .tp-script {
+  font-size: 13px; line-height: 1.6; color: var(--text); margin-bottom: 6px;
+  font-style: italic;
+}
+.talking-point .tp-data {
+  font-size: 11px; color: var(--text-tertiary);
+  font-family: var(--mono); background: var(--bg); padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+.objection-card {
+  background: var(--surface-raised); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 10px;
+  box-shadow: var(--shadow);
+}
+.objection-card .oc-objection {
+  font-size: 13px; font-weight: 700; color: var(--red);
+  margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+}
+.objection-card .oc-response {
+  font-size: 13px; line-height: 1.6; color: var(--text); margin-bottom: 6px;
+}
+.objection-card .oc-data {
+  font-size: 12px; color: var(--accent); background: var(--accent-bg);
+  padding: 6px 10px; border-radius: var(--radius-sm); margin-bottom: 6px;
+}
+.objection-card .oc-closer {
+  font-size: 12px; color: var(--green); font-weight: 600;
+  border-top: 1px solid var(--border-subtle); padding-top: 6px;
+}
+
+/* Carrier Intel */
+.carrier-lookup { margin-bottom: 20px; }
+.carrier-lookup-row {
+  display: flex; gap: 8px; align-items: flex-end;
+}
+.carrier-profile {
+  background: var(--surface-raised); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.carrier-profile .cp-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle);
+}
+.carrier-profile .cp-name { font-size: 16px; font-weight: 700; }
+.carrier-profile .cp-status {
+  font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+}
+.carrier-profile .cp-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.carrier-profile .cp-item {
+  display: flex; flex-direction: column; gap: 2px;
+}
+.carrier-profile .cp-label {
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.5px; color: var(--text-tertiary);
+}
+.carrier-profile .cp-value {
+  font-family: var(--mono); font-size: 14px; font-weight: 600;
+}
+.calc-card {
+  background: var(--surface-raised); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.calc-card h4 {
+  font-size: 13px; font-weight: 700; margin-bottom: 10px;
+}
+
+/* Trading Desk Styles */
+.td-section { margin-top: 12px; }
+.td-section-title {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.6px; color: var(--text-tertiary); margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+.td-scenario-table {
+  width: 100%; border-collapse: collapse; font-size: 11px;
+}
+.td-scenario-table th {
+  font-size: 9px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.4px; color: var(--text-tertiary); padding: 6px 8px;
+  text-align: right; border-bottom: 1px solid var(--border);
+}
+.td-scenario-table th:first-child { text-align: left; }
+.td-scenario-table td {
+  padding: 7px 8px; text-align: right; font-family: var(--mono);
+  font-size: 11px; border-bottom: 1px solid var(--border-subtle);
+}
+.td-scenario-table td:first-child { text-align: left; font-family: var(--sans); font-weight: 600; }
+.td-scenario-table tr.td-best { background: var(--green-bg); }
+.td-scenario-table tr.td-likely { background: rgba(59,130,246,0.08); }
+.td-scenario-table tr.td-danger { background: var(--red-bg); }
+.td-scenario-table tr:hover { background: rgba(255,255,255,0.03); }
+.td-scenario-table .td-pct-bar {
+  display: inline-block; height: 10px; border-radius: 2px;
+  vertical-align: middle; margin-right: 4px;
+}
+.td-signal { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; }
+.td-signal.buy { background: var(--green-bg); color: var(--green); }
+.td-signal.hold { background: var(--yellow-bg); color: var(--yellow); }
+.td-signal.avoid { background: var(--red-bg); color: var(--red); }
+
+.td-be-bar {
+  height: 24px; border-radius: 4px; position: relative;
+  background: linear-gradient(90deg, var(--green) 0%, var(--yellow) 60%, var(--red) 100%);
+  margin: 8px 0; overflow: hidden;
+}
+.td-be-marker {
+  position: absolute; top: -2px; width: 2px; height: 28px;
+  background: #fff; border-radius: 1px;
+}
+.td-be-label {
+  position: absolute; top: -16px; font-size: 8px; font-weight: 700;
+  color: var(--text); transform: translateX(-50%);
+  white-space: nowrap;
+}
+.td-stats-row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 6px; margin-top: 8px;
+}
+.td-stat {
+  text-align: center; padding: 8px 4px; background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+.td-stat .tds-label {
+  font-size: 8px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.4px; color: var(--text-tertiary); margin-bottom: 2px;
+}
+.td-stat .tds-value {
+  font-family: var(--mono); font-size: 14px; font-weight: 700;
+}
+
+/* Trade Log */
+.td-log-table {
+  width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 6px;
+}
+.td-log-table th {
+  font-size: 8px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.3px; color: var(--text-tertiary); padding: 5px 6px;
+  text-align: right; border-bottom: 1px solid var(--border);
+}
+.td-log-table th:first-child { text-align: left; }
+.td-log-table td {
+  padding: 5px 6px; text-align: right; font-family: var(--mono);
+  font-size: 10px; border-bottom: 1px solid var(--border-subtle);
+}
+.td-log-table td:first-child { text-align: left; font-family: var(--sans); }
+.td-log-empty {
+  text-align: center; padding: 16px; color: var(--text-tertiary);
+  font-size: 11px;
+}
+.td-log-add {
+  display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap;
+}
+.td-log-add input {
+  flex: 1; min-width: 70px; font-size: 11px; padding: 5px 8px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font-family: var(--mono);
+}
+.td-log-add input:focus { border-color: var(--accent); outline: none; }
+.td-log-add button {
+  font-size: 10px; padding: 5px 10px; border-radius: var(--radius-sm);
+  border: none; background: var(--green); color: #fff; cursor: pointer;
+  font-weight: 600; white-space: nowrap;
+}
+.td-log-add button:hover { opacity: 0.9; }
+.td-equity-curve {
+  height: 60px; margin-top: 8px; display: flex; align-items: flex-end;
+  gap: 1px; padding: 0 2px;
+}
+.td-equity-bar {
+  flex: 1; min-width: 3px; border-radius: 1px 1px 0 0;
+  transition: height 0.2s;
+}
+.calc-card h4 {
+  display: flex; align-items: center; gap: 6px;
+}
+.calc-row {
+  display: flex; gap: 8px; margin-bottom: 8px; align-items: center;
+}
+.calc-row label { font-size: 12px; color: var(--text-secondary); min-width: 90px; }
+.calc-row input {
+  flex: 1; padding: 6px 10px; border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm); font-family: var(--mono); font-size: 13px;
+  background: var(--surface); color: var(--text);
+}
+.calc-result {
+  background: var(--accent-bg); padding: 10px; border-radius: var(--radius-sm);
+  font-family: var(--mono); font-size: 13px; text-align: center;
+  margin-top: 8px; color: var(--accent); font-weight: 600;
+}
+
+/* Watchlist */
+.wl-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.wl-header h3 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+.wl-count {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  font-family: var(--mono);
+}
+.wl-empty {
+  text-align: center;
+  padding: 60px 40px;
+  color: var(--text-tertiary);
+}
+.wl-empty svg { display: block; margin: 0 auto 16px; opacity: 0.25; }
+.wl-empty h3 { font-size: 15px; color: var(--text-secondary); margin-bottom: 6px; }
+.wl-empty p { font-size: 12px; line-height: 1.6; max-width: 320px; margin: 0 auto; }
+.wl-ticker {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 8px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.wl-ticker:hover { border-color: var(--accent); }
+.wl-ticker-row {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  cursor: pointer;
+  gap: 10px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.wl-symbol {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 110px;
+  letter-spacing: -0.3px;
+}
+.wl-symbol .wl-arrow { color: var(--text-tertiary); margin: 0 2px; }
+.wl-equip {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.wl-price {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  min-width: 55px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.wl-change {
+  font-size: 11px;
+  font-weight: 600;
+  min-width: 50px;
+  text-align: right;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+.wl-change.up { color: var(--red); }
+.wl-change.down { color: var(--green); }
+.wl-change.flat { color: var(--text-tertiary); }
+.wl-cap {
+  min-width: 50px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.wl-meta {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  margin-left: auto;
+  text-align: right;
+  min-width: 30px;
+  flex-shrink: 0;
+}
+.wl-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: 8px;
+}
+.wl-actions button {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  transition: all 0.15s;
+}
+.wl-actions button:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.wl-actions .wl-remove:hover { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+.wl-detail {
+  display: none;
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+.wl-detail.open { display: block; }
+.wl-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.wl-detail-item {
+  text-align: center;
+  padding: 8px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+.wl-detail-item .wdi-label {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-tertiary);
+  margin-bottom: 2px;
+}
+.wl-detail-item .wdi-value {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+}
+.wl-detail-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.wl-detail-actions .btn { font-size: 12px; padding: 7px 14px; }
+
+/* Watchlist Carrier Cards */
+.wl-carriers {
+  margin-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 12px;
+}
+.wl-carriers-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.wl-carriers-header .wl-carriers-title {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-tertiary);
+}
+.wl-add-carrier-btn {
+  font-size: 11px;
+  color: var(--accent);
+  background: transparent;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.wl-add-carrier-btn:hover { background: var(--accent-bg); }
+.wl-carrier-form {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.wl-carrier-form input {
+  flex: 1;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+}
+.wl-carrier-form input:focus { border-color: var(--accent); outline: none; }
+.wl-carrier-form button {
+  font-size: 11px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wl-carrier-form button:hover { opacity: 0.9; }
+.wl-carrier-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  margin-bottom: 6px;
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.15s;
+}
+.wl-carrier-card:hover { border-color: var(--border); }
+.wl-carrier-dot {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  min-width: 65px;
+}
+.wl-carrier-name {
+  font-size: 12px;
+  font-weight: 600;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wl-carrier-stats {
+  display: flex;
+  gap: 10px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.wl-carrier-stats .wcs-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.wl-carrier-stats .wcs-label {
+  font-size: 8px;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  letter-spacing: 0.3px;
+}
+.wl-carrier-stats .wcs-value {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 11px;
+}
+.wl-carrier-remove {
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.wl-carrier-remove:hover { color: var(--red); background: var(--red-bg); }
+.wl-carrier-badge {
+  font-size: 9px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 3px;
+  margin-left: 4px;
+}
+.wl-carrier-badge.safe { background: var(--green-bg); color: var(--green); }
+.wl-carrier-badge.warning { background: var(--yellow-bg); color: var(--yellow); }
+.wl-carrier-badge.danger { background: var(--red-bg); color: var(--red); }
+.wl-carrier-count {
+  font-size: 9px;
+  font-weight: 600;
+  background: var(--accent-bg);
+  color: var(--accent);
+  padding: 1px 5px;
+  border-radius: 8px;
+  margin-left: 6px;
+}
+
+.pin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.pin-btn:hover { background: var(--accent); color: #fff; }
+.pin-btn.pinned { background: var(--accent); color: #fff; }
+
+/* Route cards */
+.route-card {
+  background: var(--surface-raised); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 10px;
+  box-shadow: var(--shadow); position: relative;
+}
+.route-card.recommended { border-color: var(--accent); border-width: 2px; }
+.route-card .rc-name {
+  font-size: 14px; font-weight: 700; margin-bottom: 4px;
+  display: flex; align-items: center; gap: 6px;
+}
+.route-card .rc-highways {
+  font-size: 12px; color: var(--text-tertiary); font-family: var(--mono);
+  margin-bottom: 10px;
+}
+.route-card .rc-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;
+}
+.route-card .rc-stat { text-align: center; }
+.route-card .rc-stat-val {
+  font-family: var(--mono); font-size: 16px; font-weight: 700;
+}
+.route-card .rc-stat-label {
+  font-size: 10px; color: var(--text-tertiary); text-transform: uppercase;
+}
+.route-card .rc-risks {
+  font-size: 12px; line-height: 1.6;
+}
+.route-card .rc-risk-item {
+  display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px;
+}
+.route-card .rc-risk-dot {
+  width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+}
+.route-card .rc-proscons {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;
+  font-size: 11px;
+}
+.route-card .rc-pro { color: var(--green); }
+.route-card .rc-con { color: var(--red); }
+
+/* Fuel map */
+.fuel-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px; margin-bottom: 16px;
+}
+.fuel-region-card {
+  background: var(--surface-raised); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px; text-align: center;
+  box-shadow: var(--shadow);
+}
+.fuel-region-card .fr-label {
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.3px; color: var(--text-tertiary); margin-bottom: 4px;
+}
+.fuel-region-card .fr-price {
+  font-family: var(--mono); font-size: 20px; font-weight: 700;
+}
+.fuel-region-card .fr-fsc {
+  font-size: 11px; color: var(--text-secondary); margin-top: 2px;
+}
+.fuel-region-card .fr-change {
+  font-size: 10px; font-weight: 600; margin-top: 4px;
+}
+.fuel-region-card .fr-change.up { color: var(--red); }
+.fuel-region-card .fr-change.down { color: var(--green); }
+.fuel-region-card .fr-change.flat { color: var(--text-tertiary); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+      <rect width="28" height="28" rx="6" fill="#2563eb"/>
+      <path d="M7 14h4l3-6 4 12 3-6h4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    LMW
+  </div>
+  <div class="divider"></div>
+  <div class="subtitle">Logistics Market Watch</div>
+  <div class="status-pill" id="status-pill">
+    <span class="dot"></span>
+    <span id="status-text">Agent Ready</span>
+  </div>
+</div>
+
+<div class="main">
+  <!-- Left: Research Panel -->
+  <div class="research-panel">
+    <div class="panel-header">
+      <h2>Lane Research</h2>
+      <div class="lane-form">
+        <div class="input-row">
+          <div class="input-group">
+            <label>Origin</label>
+            <input type="text" id="origin" placeholder="City, ST or ZIP" value="Chicago, IL">
+          </div>
+          <button class="swap-btn" onclick="swapLane()" aria-label="Swap origin and destination">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M4 1v12M4 13l-3-3M4 13l3-3M10 13V1M10 1L7 4M10 1l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="input-group">
+            <label>Destination</label>
+            <input type="text" id="destination" placeholder="City, ST or ZIP" value="Dallas, TX">
+          </div>
+        </div>
+        <div class="options-row">
+          <div class="input-group">
+            <label>Equipment</label>
+            <select id="equipment">
+              <option value="dry-van">Dry Van</option>
+              <option value="reefer">Reefer</option>
+              <option value="flatbed">Flatbed</option>
+              <option value="ltl">LTL</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label>Date</label>
+            <input type="date" id="ship-date" />
+          </div>
+        </div>
+        <button class="research-btn" id="research-btn" onclick="runResearch()">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M7 12A5 5 0 107 2a5 5 0 000 10zM14 14l-3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Deep Research Lane
+        </button>
+      </div>
+    </div>
+    <div class="research-feed" id="research-feed">
+      <div class="feed-empty">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="2"/><path d="M24 16v8l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Enter a lane and click <strong>Deep Research</strong> to analyze market rates, capacity, fuel costs, and seasonal trends for the best quote.
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Results -->
+  <div class="results-panel">
+    <div class="results-tabs">
+      <button class="tab-btn active" data-tab="watchlist" onclick="switchTab('watchlist')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1l1.7 3.5L12 5l-2.8 2.7.6 3.8L6.5 9.8 3.2 11.5l.6-3.8L1 5l3.8-.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        Watchlist
+      </button>
+      <div class="tab-sep"></div>
+      <button class="tab-btn" data-tab="market" onclick="switchTab('market')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.5 11l3-4.5 2.5 2 4.5-6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Market
+      </button>
+      <button class="tab-btn" data-tab="quote" onclick="switchTab('quote')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="2" y="1.5" width="9" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 5h4M4.5 7.5h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Quote
+      </button>
+      <button class="tab-btn" data-tab="callprep" onclick="switchTab('callprep')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8 1.5v3.5h3.5M2.5 1.5h5.5l3.5 3.5v7a1 1 0 01-1 1h-8a1 1 0 01-1-1v-10a1 1 0 011-1z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Call Prep
+      </button>
+      <div class="tab-sep"></div>
+      <button class="tab-btn" data-tab="carrier" onclick="switchTab('carrier')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="3" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 6.5h5M4 8.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Carrier
+      </button>
+      <button class="tab-btn" data-tab="insights" onclick="switchTab('insights')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 4v3M6.5 9h0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Insights
+      </button>
+    </div>
+    <div class="results-content">
+      <!-- Watchlist Tab -->
+      <div class="tab-content active" id="tab-watchlist">
+        <div id="watchlist-container"></div>
+      </div>
+      <!-- Market Data Tab -->
+      <div class="tab-content" id="tab-market">
+        <div id="market-empty" class="empty-results">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="8" y="8" width="48" height="48" rx="8" stroke="currentColor" stroke-width="2"/><path d="M20 40l8-12 6 6 10-14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>No lane selected</h3>
+          <p>Research a lane to see market rates, historical trends, capacity data, and fuel surcharge analysis for that corridor.</p>
+        </div>
+        <div id="market-data" style="display:none;"></div>
+      </div>
+      <!-- Quote Tab -->
+      <div class="tab-content" id="tab-quote">
+        <div id="quote-empty" class="empty-results">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="12" y="8" width="40" height="48" rx="4" stroke="currentColor" stroke-width="2"/><path d="M22 24h20M22 32h20M22 40h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <h3>No quote generated</h3>
+          <p>Run a lane research first. The agent will generate an optimized quote based on current market conditions.</p>
+        </div>
+        <div id="quote-data" style="display:none;"></div>
+      </div>
+      <!-- Insights Tab -->
+      <div class="tab-content" id="tab-insights">
+        <div id="insights-empty" class="empty-results">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="2"/><path d="M32 22v12M32 42h0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+          <h3>No insights yet</h3>
+          <p>Market insights, pricing recommendations, and risk factors will appear after a lane research completes.</p>
+        </div>
+        <div id="insights-data" style="display:none;"></div>
+      </div>
+      <!-- Call Prep Tab -->
+      <div class="tab-content" id="tab-callprep">
+        <div class="prep-section">
+          <div class="prep-section-title">
+            <span class="ps-icon" style="background:var(--accent-bg);color:var(--accent);">
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M5.5 1v9M1 5.5h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </span>
+            Prospect Setup
+          </div>
+          <div class="prep-input-row">
+            <div class="input-group">
+              <label>Company</label>
+              <input type="text" id="prep-company" placeholder="Prospect company name">
+            </div>
+            <div class="input-group">
+              <label>Industry</label>
+              <select id="prep-industry">
+                <option value="general">General / Unknown</option>
+                <option value="food_bev">Food & Beverage</option>
+                <option value="manufacturing">Manufacturing</option>
+                <option value="retail">Retail / E-Commerce</option>
+                <option value="construction">Construction / Materials</option>
+                <option value="automotive">Automotive</option>
+              </select>
+            </div>
+          </div>
+          <button class="research-btn" onclick="runCallPrep()" id="prep-btn" style="margin-bottom:16px;">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1v3M8 12v3M3.3 3.3l2.1 2.1M10.6 10.6l2.1 2.1M1 8h3M12 8h3M3.3 12.7l2.1-2.1M10.6 5.4l2.1-2.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Generate Call Prep
+          </button>
+        </div>
+        <div id="callprep-empty" style="text-align:center;padding:40px 24px;color:var(--text-tertiary);font-size:13px;">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" style="display:block;margin:0 auto 12px;opacity:0.3;"><path d="M12 36V18l12-6 12 6v18l-12 6-12-6z" stroke="currentColor" stroke-width="2"/><path d="M24 12v24M12 18l12 6 12-6" stroke="currentColor" stroke-width="2"/></svg>
+          Research a lane first, then hit <strong>Generate Call Prep</strong> to get talking points, objection handlers, fuel intel, and route alternatives customized for your prospect.
+        </div>
+        <div id="callprep-data" style="display:none;"></div>
+      </div>
+      <!-- Carrier Intel Tab -->
+      <div class="tab-content" id="tab-carrier">
+        <div class="carrier-lookup">
+          <div class="prep-section-title">
+            <span class="ps-icon" style="background:var(--green-bg);color:var(--green);">
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M5.5 1a4.5 4.5 0 100 9 4.5 4.5 0 000-9z" stroke="currentColor" stroke-width="1.2"/><path d="M4 5.5l1.2 1.2L7.5 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            Carrier Quick-Check
+          </div>
+          <div class="carrier-lookup-row">
+            <div class="input-group" style="flex:2;">
+              <label>DOT Number</label>
+              <input type="text" id="carrier-dot" placeholder="e.g. 2233456">
+            </div>
+            <button class="research-btn" onclick="lookupCarrier()" id="carrier-btn" style="flex:1;height:42px;">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M6 10A4 4 0 106 2a4 4 0 000 8zM12 12l-3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Lookup
+            </button>
+          </div>
+        </div>
+        <div id="carrier-profile" style="display:none;"></div>
+
+        <div class="calc-card">
+          <h4>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Deadhead Cost Calculator
+          </h4>
+          <div class="calc-row">
+            <label>Empty miles:</label>
+            <input type="number" id="dh-miles" value="150" oninput="calcDeadhead()">
+          </div>
+          <div class="calc-row">
+            <label>Diesel $/gal:</label>
+            <input type="number" id="dh-fuel" step="0.01" value="5.47" oninput="calcDeadhead()">
+          </div>
+          <div class="calc-row">
+            <label>Avg MPG:</label>
+            <input type="number" id="dh-mpg" step="0.1" value="6.0" oninput="calcDeadhead()">
+          </div>
+          <div id="dh-result" class="calc-result">
+            Deadhead cost: $136.75 (fuel only) · $1.52/mi all-in with wear
+          </div>
+        </div>
+
+        <div class="calc-card">
+          <h4>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M7 4v3h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Quick Pay ROI
+          </h4>
+          <div class="calc-row">
+            <label>Invoice:</label>
+            <input type="number" id="qp-invoice" value="3500" oninput="calcQuickPay()">
+          </div>
+          <div class="calc-row">
+            <label>Factor rate %:</label>
+            <input type="number" id="qp-factor" step="0.1" value="3.0" oninput="calcQuickPay()">
+          </div>
+          <div class="calc-row">
+            <label>Quick pay %:</label>
+            <input type="number" id="qp-quickpay" step="0.1" value="1.5" oninput="calcQuickPay()">
+          </div>
+          <div id="qp-result" class="calc-result">
+            Factoring costs carrier $105.00 · Quick pay: $52.50 · Carrier saves $52.50/load
+          </div>
+        </div>
+
+        <div class="calc-card" style="border-color: var(--green); border-width: 1px;">
+          <h4>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M4 4h6a2 2 0 010 4H5a2 2 0 000 4h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Trading Desk — My Earnings
+          </h4>
+
+          <!-- Core Inputs -->
+          <div class="calc-row">
+            <label>Shipper rate:</label>
+            <input type="number" id="ec-shipper" value="3500" step="50" oninput="calcTradingDesk()">
+          </div>
+          <div class="calc-row">
+            <label>Carrier cost:</label>
+            <input type="number" id="ec-carrier" value="2800" step="50" oninput="calcTradingDesk()">
+          </div>
+          <div class="calc-row">
+            <label>Commission %:</label>
+            <input type="number" id="ec-commission" value="25" step="1" oninput="calcTradingDesk()">
+          </div>
+          <div class="calc-row">
+            <label>Miles:</label>
+            <input type="number" id="ec-miles" value="921" step="10" oninput="calcTradingDesk()">
+          </div>
+
+          <!-- P&L Summary -->
+          <div id="ec-result" class="calc-result" style="line-height:1.6;"></div>
+
+          <!-- Rate Scenario Matrix -->
+          <div class="td-section" id="td-scenarios">
+            <div class="td-section-title">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 9l3-3 2 2 5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Rate Scenarios — What-If Matrix
+            </div>
+            <div id="td-scenario-body"></div>
+          </div>
+
+          <!-- Break-Even Analysis -->
+          <div class="td-section" id="td-breakeven">
+            <div class="td-section-title">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Break-Even &amp; Risk Tolerance
+            </div>
+            <div id="td-breakeven-body"></div>
+          </div>
+
+          <!-- Projected Earnings -->
+          <div class="td-section">
+            <div class="td-section-title">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="4" width="2" height="7" rx="0.5" fill="currentColor"/><rect x="5" y="2" width="2" height="9" rx="0.5" fill="currentColor"/><rect x="9" y="0.5" width="2" height="10.5" rx="0.5" fill="currentColor"/></svg>
+              Projected Earnings
+            </div>
+            <div id="ec-projection"></div>
+          </div>
+
+          <!-- Trade Log -->
+          <div class="td-section">
+            <div class="td-section-title">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M1 4h10" stroke="currentColor" stroke-width="1.2"/></svg>
+              Trade Log — P&amp;L Journal
+            </div>
+            <div class="td-log-add">
+              <input type="text" id="tl-lane" placeholder="Lane (CHI→DAL)" style="min-width:90px;">
+              <input type="number" id="tl-shipper" placeholder="Shipper $">
+              <input type="number" id="tl-carrier" placeholder="Carrier $">
+              <button onclick="logTrade()">Log Trade</button>
+            </div>
+            <div id="td-log-body"></div>
+          </div>
+
+          <!-- Account Stats -->
+          <div class="td-section">
+            <div class="td-section-title">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/><path d="M6 3v3l2.5 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              Account Performance
+            </div>
+            <div id="td-account-stats"></div>
+            <div class="td-equity-curve" id="td-equity-curve"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = location.port === '8080' ? '' : '';
+let serverAvailable = false;
+let sourceStatus = null;
+let lastResearchData = null; // stores latest lane data for contextual info
+
+// --- Info Button / Popover System ---
+let activePopover = null;
+
+const GLOSSARY = {
+  consensus_rpm: {
+    title: 'Consensus RPM (Rate Per Mile)',
+    base: 'The weighted average rate per mile across public data sources. RPM is the standard unit for comparing freight pricing across different lane distances.',
+    formula: 'Consensus RPM = Weighted average of available public rate sources',
+    context: d => d ? `For this ${d.miles || d.lane?.miles}-mile lane, the consensus all-in RPM of $${d.rates?.all_in_rpm || d.totalRPM} means a total cost of $${(d.rates?.total_all_in || d.allIn || 0).toLocaleString()}. ${d.rates?.all_in_rpm > 3 ? 'This is above the national dry van average, likely due to lane-specific demand.' : 'This is near or below the national average — a competitive corridor.'}` : null,
+  },
+  linehaul: {
+    title: 'Total Linehaul',
+    base: 'The base transportation cost to move freight from origin to destination, excluding fuel surcharges, accessorials, and broker margin. This is what the carrier charges for the driving itself.',
+    formula: 'Linehaul = Miles × Base Rate Per Mile',
+    context: d => d ? `At ${d.miles || d.lane?.miles} miles and $${d.rates?.consensus_rpm || d.baseRPM}/mi base rate, the linehaul is $${(d.rates?.total_linehaul || d.linehaul || 0).toLocaleString()}.` : null,
+  },
+  fuel_surcharge: {
+    title: 'Fuel Surcharge (FSC)',
+    base: 'An additional per-mile charge that adjusts for diesel fuel costs. Calculated from the DOE weekly national diesel price using the standard industry formula. Protects carriers from fuel price volatility.',
+    formula: 'FSC/mi = (Current Diesel $/gal − $1.25 base) ÷ 6.0 avg MPG',
+    context: d => {
+      const fuel = d?.fuel;
+      if (!fuel) return null;
+      return `Current DOE diesel: $${fuel.current_price_per_gallon}/gal${fuel.live ? ' (live data)' : ' (estimated)'}. FSC of $${fuel.fsc_per_mile}/mi adds $${(d.rates?.total_fuel || d.fuelTotal || 0).toLocaleString()} to this lane. Fuel represents ${d.rates ? ((d.rates.total_fuel / d.rates.total_all_in) * 100).toFixed(0) : '~17'}% of the all-in rate.`;
+    },
+  },
+  capacity: {
+    title: 'Lane Capacity',
+    base: 'Measures the balance between available trucks and posted loads on this corridor. The truck-to-load (T/L) ratio indicates market conditions: below 2:1 is tight (carrier-favored), 2–4:1 is balanced, above 4:1 is loose (shipper-favored).',
+    formula: 'T/L Ratio = Trucks Posted ÷ Loads Posted (7-day)',
+    context: d => {
+      const cap = d?.capacity;
+      if (!cap) return `Market is ${d?.capacity || 'unknown'}.`;
+      const m = cap.market || d.capacity;
+      if (m === 'tight') return `Tight at ${cap.truck_to_load_ratio || '< 2'}:1 — carriers can be selective. Expect 5–15% spot premium. Book 48+ hours ahead.`;
+      if (m === 'loose') return `Loose at ${cap.truck_to_load_ratio || '> 4'}:1 — plenty of trucks. Negotiate aggressively; carriers need loads.`;
+      return `Balanced at ${cap.truck_to_load_ratio || '~3'}:1 — normal market conditions. Standard pricing applies.`;
+    },
+  },
+  p10: {
+    title: 'P10 — 10th Percentile Rate',
+    base: 'Only 10% of loads move at or below this rate. Represents the floor — typically distressed freight, backhauls, or deeply discounted contract lanes. Difficult to consistently book at this level.',
+    context: d => d ? `P10 rate of $${d.rate_distribution?.p10 || d.p10}/mi means only 1 in 10 loads ships this cheaply on ${d.lane?.origin || 'this'} → ${d.lane?.destination || 'this lane'}.` : null,
+  },
+  p25: {
+    title: 'P25 — 25th Percentile Rate',
+    base: 'The competitive floor — 25% of loads move at or below this rate. Achievable with strong carrier relationships or volume commitments. A good target for contract negotiations.',
+    context: d => d ? `At $${d.rate_distribution?.p25 || d.p25}/mi, this is the sweet spot for competitive bids that carriers will still accept.` : null,
+  },
+  p50: {
+    title: 'P50 — Median Market Rate',
+    base: 'The midpoint — half of loads move above and half below this rate. Represents the true "market rate" and is the most commonly quoted benchmark for lane pricing.',
+    context: d => d ? `The median of $${d.rate_distribution?.p50 || d.p50}/mi is what most brokers quote for this corridor.` : null,
+  },
+  p75: {
+    title: 'P75 — 75th Percentile Rate',
+    base: 'Above-market pricing. Used for time-sensitive, special handling, or last-minute loads where guaranteed capacity matters more than cost.',
+    context: d => d ? `$${d.rate_distribution?.p75 || d.p75}/mi — paying this ensures coverage but eats into margin. Reserve for urgent shipments.` : null,
+  },
+  p90: {
+    title: 'P90 — 90th Percentile Rate',
+    base: 'Premium tier — only 10% of loads move at or above this rate. Indicates desperation freight, peak season, or highly specialized requirements. Avoid unless capacity is critically tight.',
+    context: d => d ? `At $${d.rate_distribution?.p90 || d.p90}/mi, you are paying top-of-market. ${(d.capacity?.market || d.capacity) === 'tight' ? 'Given tight capacity, this may be necessary for guaranteed coverage.' : 'Current market doesn\'t warrant this — negotiate down.'}` : null,
+  },
+  dat_spot: {
+    title: 'Spot Rate (Sample Data)',
+    base: 'Spot rates reflect what carriers are charging right now on the open market — typically higher than contract rates. These are sample estimates from public averages.',
+    context: d => {
+      const ds = d?.sources?.dat_spot;
+      return ds ? `Sample spot: $${ds.avg_rpm}/mi (range $${ds.low_rpm}–$${ds.high_rpm}) from ${ds.sample_size} loads.` : null;
+    },
+  },
+  dat_contract: {
+    title: 'Contract Rate (Sample Data)',
+    base: 'Average rates from committed freight agreements, typically negotiated quarterly or annually. Contract rates are 5–15% below spot because they guarantee volume to carriers in exchange for lower pricing.',
+    context: d => {
+      const dc = d?.sources?.dat_contract;
+      return dc ? `Contract avg: $${dc.avg_rpm}/mi — ${((1 - dc.avg_rpm / (d.sources?.dat_spot?.avg_rpm || dc.avg_rpm)) * 100).toFixed(0)}% below spot. ${dc.sample_size} loads sampled.` : null;
+    },
+  },
+  truckstop: {
+    title: 'Market Average (Sample Data)',
+    base: 'Aggregated rate data from public market sources. Provides rate trends and load volume data for a fuller picture of market conditions.',
+    context: d => {
+      const ts = d?.sources?.truckstop;
+      return ts ? `Market avg: $${ts.avg_rate_per_mile}/mi. 7-day trend: ${ts.rate_trend_7d > 0 ? '+' : ''}${ts.rate_trend_7d}%, 30-day: ${ts.rate_trend_30d > 0 ? '+' : ''}${ts.rate_trend_30d}%.` : null;
+    },
+  },
+  greenscreens: {
+    title: 'Rate Prediction (Sample Data)',
+    base: 'A predicted rate based on current market signals, seasonality, and lane characteristics. Unlike lookback averages, this model estimates what the rate should be right now.',
+    context: d => {
+      const gs = d?.sources?.greenscreens;
+      return gs ? `Predicted: $${gs.predicted_rpm}/mi with ${(gs.confidence * 100).toFixed(0)}% confidence. Win probability at this rate: ${(gs.win_probability * 100).toFixed(0)}%.` : null;
+    },
+  },
+  carrier_target: {
+    title: 'Carrier Target Rate',
+    base: 'The rate you aim to pay the carrier. Set below the consensus market rate to build in broker margin. The gap between this and the customer quote is your gross profit.',
+    formula: 'Carrier Target = Consensus RPM × (1 − margin offset)',
+    context: d => {
+      const rec = d?.quote_recommendation;
+      return rec ? `Target of $${rec.carrier_target_rpm}/mi aims to leave ${rec.margin_pct}% margin. Strategy: ${rec.strategy}.` : null;
+    },
+  },
+  customer_quote: {
+    title: 'Customer Quote',
+    base: 'The all-in price quoted to the shipper (your customer). Includes linehaul, fuel surcharge, accessorials, and your margin. The customer sees this as a single number.',
+    formula: 'Customer Quote = (Carrier Cost + Fuel + Accessorials) ÷ (1 − Margin%)',
+    context: d => {
+      const rec = d?.quote_recommendation;
+      if (!rec) return null;
+      const miles = d?.lane?.miles || d?.miles || 0;
+      return `Quoting $${rec.customer_rpm}/mi ($${Math.round(miles * rec.customer_rpm).toLocaleString()} total) leaves room for a ${rec.margin_pct}% margin while staying competitive.`;
+    },
+  },
+  margin: {
+    title: 'Gross Margin',
+    base: 'The percentage of the customer quote that is profit after paying the carrier. Industry standard for freight brokerage is 10–18%. Tight markets push margins lower; loose markets allow higher margins.',
+    formula: 'Margin% = (Customer Quote − Carrier Cost) ÷ Customer Quote × 100',
+    context: d => {
+      const cap = d?.capacity?.market || d?.capacity;
+      if (cap === 'tight') return 'Tight capacity typically compresses margins to 8–12% as carriers have leverage.';
+      if (cap === 'loose') return 'Loose capacity allows margins of 14–18% since carriers compete for loads.';
+      return 'Balanced market supports 10–14% margins.';
+    },
+  },
+  accessorials: {
+    title: 'Accessorial Charges',
+    base: 'Extra fees for services beyond standard pickup-to-delivery transport. Common examples: detention (waiting at dock), lumper fees (unloading), liftgate, inside delivery, hazmat, or team drivers.',
+    context: d => {
+      const cap = d?.capacity?.market || d?.capacity;
+      return `Estimated at $${cap === 'tight' ? '150' : '75'} for this lane. ${cap === 'tight' ? 'Tight capacity increases risk of detention and rescheduling fees.' : 'Standard accessorial estimate for this corridor.'}`;
+    },
+  },
+  otri: {
+    title: 'OTRI — Outbound Tender Rejection Index',
+    base: 'The percentage of contracted loads that carriers reject. High OTRI (above 10%) means carriers are rejecting committed freight to chase higher-paying spot loads — a sign of a tight, carrier-favored market.',
+    context: d => {
+      const otri = d?.market_indices?.indices?.['OTRI.USA'];
+      return otri ? `National OTRI: ${otri.value}%. ${otri.interpretation}` : null;
+    },
+  },
+  win_probability: {
+    title: 'Win Probability',
+    base: 'An estimate of your likelihood of winning the load at the quoted rate. Considers the competitive landscape, lane-specific pricing patterns, and current market conditions.',
+    context: d => {
+      const gs = d?.sources?.greenscreens;
+      if (!gs) return null;
+      const wp = gs.win_probability;
+      if (wp > 0.7) return `${(wp * 100).toFixed(0)}% — strong chance. Your rate is competitive for this lane.`;
+      if (wp > 0.5) return `${(wp * 100).toFixed(0)}% — decent odds. Consider service differentiators to tip the balance.`;
+      return `${(wp * 100).toFixed(0)}% — below average. Consider pricing more aggressively or improving terms.`;
+    },
+  },
+};
+
+function infoBtn(key) {
+  return `<button class="info-btn" onclick="showInfo(event,'${key}')" aria-label="Info about ${key}">?</button>`;
+}
+
+function showInfo(event, key) {
+  event.stopPropagation();
+  closePopover();
+
+  const entry = GLOSSARY[key];
+  if (!entry) return;
+
+  const btn = event.currentTarget;
+  btn.classList.add('active');
+
+  const rect = btn.getBoundingClientRect();
+  const pop = document.createElement('div');
+  pop.className = 'info-popover';
+  pop.id = 'active-popover';
+
+  const contextText = entry.context ? entry.context(lastResearchData) : null;
+
+  pop.innerHTML = `
+    <div class="ip-arrow"></div>
+    <div class="ip-title">
+      <span>${entry.title}</span>
+      <button class="ip-close" onclick="closePopover()">&#x2715;</button>
+    </div>
+    <div class="ip-body">
+      ${entry.base}
+      ${entry.formula ? `<span class="ip-formula">${entry.formula}</span>` : ''}
+      ${contextText ? `<span class="ip-context">${contextText}</span>` : ''}
+    </div>
+  `;
+
+  document.body.appendChild(pop);
+
+  const popRect = pop.getBoundingClientRect();
+  let left = rect.left - 10;
+  let top = rect.bottom + 8;
+
+  if (left + popRect.width > window.innerWidth - 16) {
+    left = window.innerWidth - popRect.width - 16;
+  }
+  if (left < 16) left = 16;
+  if (top + popRect.height > window.innerHeight - 16) {
+    top = rect.top - popRect.height - 8;
+    const arrow = pop.querySelector('.ip-arrow');
+    if (arrow) { arrow.style.top = 'auto'; arrow.style.bottom = '-6px'; arrow.querySelector('::after')?.remove(); }
+  }
+
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+
+  const arrowLeft = Math.min(Math.max(rect.left - left + rect.width / 2 - 6, 12), popRect.width - 24);
+  pop.querySelector('.ip-arrow').style.left = arrowLeft + 'px';
+
+  activePopover = { pop, btn };
+}
+
+function closePopover() {
+  if (activePopover) {
+    activePopover.pop.remove();
+    activePopover.btn.classList.remove('active');
+    activePopover = null;
+  }
+}
+
+document.addEventListener('click', e => {
+  if (activePopover && !e.target.closest('.info-popover') && !e.target.closest('.info-btn')) {
+    closePopover();
+  }
+});
+
+const today = new Date();
+document.getElementById('ship-date').value = today.toISOString().split('T')[0];
+
+async function checkServer() {
+  try {
+    const r = await fetch('/api/sources', { signal: AbortSignal.timeout(2000) });
+    if (r.ok) {
+      sourceStatus = await r.json();
+      serverAvailable = true;
+      const live = sourceStatus.sources.filter(s => s.status === 'live').length;
+      const total = sourceStatus.sources.length;
+      document.getElementById('status-text').textContent = `${live}/${total} Sources Live`;
+      if (live > 0) {
+        document.getElementById('status-pill').style.background = 'rgba(5,150,105,0.2)';
+        document.getElementById('status-pill').style.color = '#34d399';
+      }
+    }
+  } catch { serverAvailable = false; }
+}
+checkServer();
+
+function swapLane() {
+  const o = document.getElementById('origin');
+  const d = document.getElementById('destination');
+  [o.value, d.value] = [d.value, o.value];
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
+}
+
+function addStep(feed, icon, title, detail) {
+  const el = document.createElement('div');
+  el.className = 'research-step';
+  const iconSvg = icon === 'searching'
+    ? '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="4.5" cy="4.5" r="3" stroke="currentColor" stroke-width="1.2"/><path d="M7 7l2 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>'
+    : icon === 'found'
+    ? '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5.5l2 2 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M5 2v3M5 7h0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  el.innerHTML = `
+    <div class="step-header">
+      <span class="step-icon ${icon}">${iconSvg}</span>
+      <span class="step-title">${title}</span>
+    </div>
+    ${detail ? `<div class="step-detail">${detail}</div>` : ''}
+  `;
+  feed.appendChild(el);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+async function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+let researchRunning = false;
+
+async function runResearch() {
+  if (researchRunning) return;
+  const origin = document.getElementById('origin').value.trim();
+  const dest = document.getElementById('destination').value.trim();
+  const equip = document.getElementById('equipment').value;
+  const shipDate = document.getElementById('ship-date').value;
+  if (!origin || !dest) return;
+
+  researchRunning = true;
+  const btn = document.getElementById('research-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Researching...';
+  const feed = document.getElementById('research-feed');
+  feed.innerHTML = '';
+
+  let apiData = null;
+
+  if (serverAvailable) {
+    addStep(feed, 'searching', 'Connecting to LMW backend', 'Aggregating data from configured market sources.');
+    await delay(300);
+
+    try {
+      const params = new URLSearchParams({ origin, destination: dest, equipment: equip, date: shipDate });
+      const r = await fetch(`/api/research?${params}`);
+      if (r.ok) apiData = await r.json();
+    } catch {}
+
+    if (apiData) {
+      const liveCount = apiData.live_sources || 0;
+      const totalCount = apiData.total_sources || 4;
+      addStep(feed, 'found', `Backend connected — ${liveCount}/${totalCount} sources live`, '');
+      await delay(200);
+
+      const fuel = apiData.fuel;
+      addStep(feed, 'searching', 'Pulling DOE fuel data', fuel.live
+        ? `<span class="badge balanced">LIVE</span> Source: ${fuel.source}`
+        : `<span class="badge loose">FALLBACK</span> ${fuel.source}`);
+      await delay(400);
+      addStep(feed, 'found', 'Fuel surcharge calculated',
+        `DOE avg: <code>$${fuel.current_price_per_gallon}/gal</code> — FSC: <code>$${fuel.fsc_per_mile}/mi</code>`);
+      await delay(300);
+
+      const ds = apiData.sources.dat_spot;
+      addStep(feed, 'searching', 'Querying spot rates', `<span class="badge tight">SAMPLE</span> Sample data`);
+      await delay(500);
+      addStep(feed, 'found', `Spot rate: $${ds.avg_rpm}/mi`,
+        `Range: <code>$${ds.low_rpm}</code> – <code>$${ds.high_rpm}/mi</code> · ${ds.sample_size} loads sampled`);
+      await delay(300);
+
+      const ts = apiData.sources.truckstop;
+      addStep(feed, 'searching', 'Querying market averages', `<span class="badge tight">SAMPLE</span> Sample data`);
+      await delay(400);
+      addStep(feed, 'found', `Market avg: $${ts.avg_rate_per_mile}/mi`,
+        `7d trend: ${ts.rate_trend_7d > 0 ? '+' : ''}${ts.rate_trend_7d}% · 30d trend: ${ts.rate_trend_30d > 0 ? '+' : ''}${ts.rate_trend_30d}%`);
+      await delay(300);
+
+      const gs = apiData.sources.greenscreens;
+      addStep(feed, 'searching', 'Getting rate prediction', `<span class="badge tight">SAMPLE</span> Sample data`);
+      await delay(500);
+      addStep(feed, 'found', `Predicted: $${gs.predicted_rpm}/mi`,
+        `Confidence: ${(gs.confidence * 100).toFixed(0)}% · Win probability: ${(gs.win_probability * 100).toFixed(0)}% · Range: <code>$${gs.low_bound}</code> – <code>$${gs.high_bound}</code>`);
+      await delay(300);
+
+      const cap = apiData.capacity;
+      addStep(feed, 'searching', 'Evaluating lane capacity', '');
+      await delay(400);
+      addStep(feed, 'found', 'Capacity assessment complete',
+        `Truck-to-load ratio: ${cap.truck_to_load_ratio}:1 — Market: <span class="badge ${cap.market}">${cap.market}</span> · ${cap.loads_posted_7d} loads / ${cap.trucks_posted_7d} trucks (7d)`);
+      await delay(300);
+
+      addStep(feed, 'found', 'Consensus rate calculated',
+        `All-in RPM: <code>$${apiData.rates.all_in_rpm}</code> — Rate band: <code>$${apiData.rate_distribution.p10}</code> – <code>$${apiData.rate_distribution.p90}/mi</code>`);
+
+      lastResearchData = apiData;
+      renderMarketDataFromAPI(origin, dest, equip, apiData);
+      renderQuoteFromAPI(origin, dest, equip, apiData);
+      renderInsightsFromAPI(origin, dest, equip, apiData);
+
+      // Auto-populate trading desk from research
+      if (apiData.lane && apiData.lane.miles) document.getElementById('ec-miles').value = apiData.lane.miles;
+      if (apiData.rates && apiData.rates.total_all_in) document.getElementById('ec-carrier').value = Math.round(apiData.rates.total_all_in);
+      calcTradingDesk();
+
+      btn.disabled = false;
+      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M7 12A5 5 0 107 2a5 5 0 000 10zM14 14l-3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Deep Research Lane`;
+      researchRunning = false;
+      switchTab('market');
+      return;
+    }
+  }
+
+  // Client-side fallback (no server)
+  const data = generateLaneDataLocal(origin, dest, equip);
+  const steps = [
+    { icon: 'searching', title: 'Querying rate indices (offline)', detail: 'Server not running — using built-in estimates.' },
+    { icon: 'found', title: 'Fuel surcharge calculated', detail: `DOE avg: $3.812/gal — FSC: <code>$${data.fuelSurcharge}/mi</code>` },
+    { icon: 'searching', title: 'Evaluating lane capacity', detail: '' },
+    { icon: 'found', title: 'Capacity assessment complete', detail: `Market: <span class="badge ${data.capacity}">${data.capacity}</span>` },
+    { icon: 'found', title: 'Offline research complete', detail: `All-in rate: <code>$${data.totalRPM}/mi</code> — Start server for live data: <code>python3 server.py</code>` },
+  ];
+  for (const step of steps) {
+    await delay(300 + Math.random() * 400);
+    addStep(feed, step.icon, step.title, step.detail);
+  }
+
+  lastResearchData = data;
+  renderMarketDataLocal(origin, dest, equip, data);
+  renderQuoteLocal(origin, dest, equip, data);
+  renderInsightsLocal(origin, dest, equip, data);
+
+  btn.disabled = false;
+  btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M7 12A5 5 0 107 2a5 5 0 000 10zM14 14l-3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Deep Research Lane`;
+  researchRunning = false;
+  switchTab('market');
+}
+
+// --- Client-side fallback data generation ---
+function generateLaneDataLocal(origin, dest, equipment) {
+  const seed = (origin + dest).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  const r = (min, max) => min + ((seed * 9301 + 49297) % 233280) / 233280 * (max - min);
+  const known = {
+    'chicago-dallas': { miles: 921, baseRate: 2.45, fuelSurcharge: 0.52, avgTransit: 1.5, capacity: 'balanced', trend: -3.2 },
+    'la-nyc': { miles: 2775, baseRate: 2.18, fuelSurcharge: 0.52, avgTransit: 4.5, capacity: 'tight', trend: 5.1 },
+    'atlanta-miami': { miles: 662, baseRate: 2.72, fuelSurcharge: 0.52, avgTransit: 1, capacity: 'loose', trend: -1.8 },
+    'seattle-phoenix': { miles: 1418, baseRate: 2.31, fuelSurcharge: 0.52, avgTransit: 2, capacity: 'balanced', trend: 1.4 },
+  };
+  const o = origin.toLowerCase(), d = dest.toLowerCase();
+  let key = null;
+  if ((o.includes('chicago')) && (d.includes('dallas'))) key = 'chicago-dallas';
+  else if ((o.includes('los angeles') || o.includes('la')) && (d.includes('new york') || d.includes('nyc'))) key = 'la-nyc';
+  else if (o.includes('atlanta') && d.includes('miami')) key = 'atlanta-miami';
+  else if (o.includes('seattle') && d.includes('phoenix')) key = 'seattle-phoenix';
+
+  const eqMult = equipment === 'reefer' ? 1.35 : equipment === 'flatbed' ? 1.15 : 1;
+
+  if (key && known[key]) {
+    const k = known[key];
+    const totalRPM = +((k.baseRate + k.fuelSurcharge) * eqMult).toFixed(2);
+    return { miles: k.miles, baseRPM: +(k.baseRate * eqMult).toFixed(2), fuelSurcharge: k.fuelSurcharge, totalRPM, linehaul: Math.round(k.miles * k.baseRate * eqMult), fuelTotal: Math.round(k.miles * k.fuelSurcharge), allIn: Math.round(k.miles * totalRPM), avgTransit: k.avgTransit, capacity: k.capacity, trend: k.trend, p10: +(totalRPM * 0.82).toFixed(2), p25: +(totalRPM * 0.90).toFixed(2), p50: totalRPM, p75: +(totalRPM * 1.10).toFixed(2), p90: +(totalRPM * 1.22).toFixed(2) };
+  }
+  const miles = Math.round(r(200, 2800)), baseRate = +(r(1.80, 3.20)).toFixed(2), fuel = 0.52;
+  const totalRPM = +((baseRate + fuel) * eqMult).toFixed(2);
+  const caps = ['tight', 'balanced', 'loose'];
+  return { miles, baseRPM: +(baseRate * eqMult).toFixed(2), fuelSurcharge: fuel, totalRPM, linehaul: Math.round(miles * baseRate * eqMult), fuelTotal: Math.round(miles * fuel), allIn: Math.round(miles * totalRPM), avgTransit: +(miles / 550).toFixed(1), capacity: caps[Math.floor(r(0, 3))], trend: +(r(-6, 8)).toFixed(1), p10: +(totalRPM * 0.82).toFixed(2), p25: +(totalRPM * 0.90).toFixed(2), p50: totalRPM, p75: +(totalRPM * 1.10).toFixed(2), p90: +(totalRPM * 1.22).toFixed(2) };
+}
+
+function genHistory(base, points) {
+  const data = [];
+  let val = base * 0.92;
+  for (let i = 0; i < points; i++) {
+    val += (Math.random() - 0.48) * 0.08;
+    val = Math.max(base * 0.75, Math.min(base * 1.25, val));
+    data.push(+val.toFixed(2));
+  }
+  data[data.length - 1] = base;
+  return data;
+}
+
+// --- Rendering: API-backed ---
+function renderMarketDataFromAPI(origin, dest, equip, api) {
+  const r = api.rates;
+  const cap = api.capacity;
+  const dist = api.rate_distribution;
+  const fuel = api.fuel;
+  const ds = api.sources.dat_spot;
+  const dc = api.sources.dat_contract;
+  const ts = api.sources.truckstop;
+  const gs = api.sources.greenscreens;
+  const miles = api.lane.miles;
+  const eqLabel = api.lane.equipment;
+  const trend = ts.rate_trend_30d || 0;
+  const history = api.history && api.history.history
+    ? api.history.history.map(h => h.avg_rpm + fuel.fsc_per_mile)
+    : genHistory(r.all_in_rpm, 13);
+
+  const trendIcon = trend > 0
+    ? '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 8l3-3 2 1.5L9 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 2l3 3 2-1.5L9 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  const svgW = 520, svgH = 160, padL = 40, padR = 10, padT = 10, padB = 30;
+  const plotW = svgW - padL - padR, plotH = svgH - padT - padB;
+  const minV = Math.min(...history) * 0.95, maxV = Math.max(...history) * 1.05;
+  const pts = history.map((v, i) => {
+    const x = padL + (i / (history.length - 1)) * plotW;
+    const y = padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const line = pts.join(' ');
+  const area = `${padL},${padT + plotH} ${line} ${padL + plotW},${padT + plotH}`;
+  let yLines = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (i / 4) * plotH;
+    const val = maxV - (i / 4) * (maxV - minV);
+    yLines += `<line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="var(--border)" stroke-width="0.5"/>`;
+    yLines += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="var(--text-tertiary)" font-size="10" font-family="var(--mono)">$${val.toFixed(2)}</text>`;
+  }
+
+  const liveTag = s => s.live ? '<span class="badge balanced" style="font-size:9px;">LIVE</span>' : '<span class="badge tight" style="font-size:9px;">STUB</span>';
+
+  document.getElementById('market-empty').style.display = 'none';
+  document.getElementById('market-data').style.display = 'block';
+  document.getElementById('market-data').innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Consensus RPM ${infoBtn('consensus_rpm')}</div>
+        <div class="kpi-value">$${r.all_in_rpm}</div>
+        <div class="kpi-change ${trend > 0 ? 'up' : 'down'}">${trendIcon} ${trend > 0 ? '+' : ''}${trend}% 30d</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Linehaul ${infoBtn('linehaul')}</div>
+        <div class="kpi-value">$${r.total_linehaul.toLocaleString()}</div>
+        <div class="kpi-change neutral">${miles} mi</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Fuel Surcharge ${infoBtn('fuel_surcharge')}</div>
+        <div class="kpi-value">$${r.total_fuel.toLocaleString()}</div>
+        <div class="kpi-change neutral">${fuel.live ? 'DOE Live' : 'Fallback'} · $${fuel.fsc_per_mile}/mi</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Capacity ${infoBtn('capacity')}</div>
+        <div class="kpi-value" style="font-size:18px;"><span class="badge ${cap.market}">${cap.market.charAt(0).toUpperCase() + cap.market.slice(1)}</span></div>
+        <div class="kpi-change neutral">${cap.truck_to_load_ratio}:1 T/L ratio</div>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <div class="chart-title">
+        Rate History — ${origin} → ${dest}
+        <span>${eqLabel} · All-In RPM · ${history.length} weeks</span>
+      </div>
+      <svg class="chart-svg" viewBox="0 0 ${svgW} ${svgH}">
+        ${yLines}
+        <polygon points="${area}" fill="var(--chart-area)"/>
+        <polyline points="${line}" fill="none" stroke="var(--chart-line)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="${pts[pts.length-1].split(',')[0]}" cy="${pts[pts.length-1].split(',')[1]}" r="4" fill="var(--chart-line)"/>
+      </svg>
+    </div>
+
+    <div class="section-title">Rate Distribution</div>
+    <table class="rate-table">
+      <thead><tr><th>Percentile</th><th>RPM</th><th>Total</th><th>Rating</th></tr></thead>
+      <tbody>
+        <tr><td>P10 (Low) ${infoBtn('p10')}</td><td class="rate-val best">$${dist.p10}</td><td class="rate-val">$${Math.round(miles * dist.p10).toLocaleString()}</td><td><span class="badge balanced">Below Market</span></td></tr>
+        <tr><td>P25 ${infoBtn('p25')}</td><td class="rate-val best">$${dist.p25}</td><td class="rate-val">$${Math.round(miles * dist.p25).toLocaleString()}</td><td><span class="badge balanced">Competitive</span></td></tr>
+        <tr><td>P50 (Median) ${infoBtn('p50')}</td><td class="rate-val mid">$${dist.p50}</td><td class="rate-val">$${Math.round(miles * dist.p50).toLocaleString()}</td><td><span class="badge loose">Market Rate</span></td></tr>
+        <tr><td>P75 ${infoBtn('p75')}</td><td class="rate-val mid">$${dist.p75}</td><td class="rate-val">$${Math.round(miles * dist.p75).toLocaleString()}</td><td><span class="badge tight">Above Market</span></td></tr>
+        <tr><td>P90 (High) ${infoBtn('p90')}</td><td class="rate-val high">$${dist.p90}</td><td class="rate-val">$${Math.round(miles * dist.p90).toLocaleString()}</td><td><span class="badge tight">Premium</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="section-title">Rate Benchmarks <span style="font-size:10px;color:var(--text-tertiary);font-weight:400;">Sample data</span></div>
+    <table class="rate-table">
+      <thead><tr><th>Source</th><th>Status</th><th>Avg RPM</th><th>Sample</th></tr></thead>
+      <tbody>
+        <tr><td>Spot Rate ${infoBtn('dat_spot')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${ds.avg_rpm}</td><td>${ds.sample_size} loads</td></tr>
+        <tr><td>Contract Rate ${infoBtn('dat_contract')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${dc.avg_rpm}</td><td>${dc.sample_size} loads</td></tr>
+        <tr><td>Market Avg ${infoBtn('truckstop')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${ts.avg_rate_per_mile}</td><td>${ts.load_count} loads</td></tr>
+        <tr><td>Rate Prediction ${infoBtn('greenscreens')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${gs.predicted_rpm}</td><td>${(gs.confidence * 100).toFixed(0)}% conf</td></tr>
+      </tbody>
+    </table>
+  `;
+}
+
+function renderQuoteFromAPI(origin, dest, equip, api) {
+  const r = api.rates;
+  const rec = api.quote_recommendation;
+  const cap = api.capacity;
+  const miles = api.lane.miles;
+  const eqLabel = api.lane.equipment;
+  const qid = 'LMW-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+
+  const carrierCost = Math.round(miles * rec.carrier_target_rpm);
+  const customerTotal = Math.round(miles * rec.customer_rpm);
+  const grossMargin = customerTotal - carrierCost;
+  const marginPct = ((grossMargin / customerTotal) * 100).toFixed(1);
+  const accessorial = cap.market === 'tight' ? 150 : 75;
+  const transit = (miles / 550).toFixed(1);
+
+  document.getElementById('quote-empty').style.display = 'none';
+  document.getElementById('quote-data').style.display = 'block';
+  document.getElementById('quote-data').innerHTML = `
+    <div class="quote-card">
+      <div class="quote-header">
+        <div>
+          <h3>${origin} → ${dest}</h3>
+          <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;">
+            <span class="badge ${equip === 'reefer' ? 'reefer' : equip === 'flatbed' ? 'flatbed' : 'dry-van'}">${eqLabel}</span>
+            &nbsp; ${miles} miles &nbsp;·&nbsp; ${transit}d transit
+          </div>
+        </div>
+        <div class="quote-id">${qid}</div>
+      </div>
+      <div class="quote-breakdown">
+        <div class="quote-line"><span class="ql-label">Linehaul (carrier) ${infoBtn('carrier_target')}</span><span class="ql-val">$${carrierCost.toLocaleString()}</span></div>
+        <div class="quote-line"><span class="ql-label">Fuel surcharge ${infoBtn('fuel_surcharge')}</span><span class="ql-val">$${r.total_fuel.toLocaleString()}</span></div>
+        <div class="quote-line"><span class="ql-label">Accessorials ${infoBtn('accessorials')}</span><span class="ql-val">$${accessorial}</span></div>
+        <div class="quote-line"><span class="ql-label">Gross margin (${marginPct}%) ${infoBtn('margin')}</span><span class="ql-val" style="color:var(--green);">$${grossMargin.toLocaleString()}</span></div>
+      </div>
+      <div class="quote-total">
+        <span class="qt-label">Customer Quote ${infoBtn('customer_quote')}</span>
+        <span class="qt-val">$${customerTotal.toLocaleString()}</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;text-align:right;">
+        $${rec.customer_rpm}/mi all-in · Strategy: ${rec.strategy}
+      </div>
+      <div class="quote-actions">
+        <button class="btn btn-primary" onclick="alert('Quote ${qid} copied to clipboard.')">Copy Quote</button>
+        <button class="btn btn-outline" onclick="alert('Quote ${qid} exported as PDF.')">Export PDF</button>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px;">Margin Scenarios</div>
+    <table class="rate-table">
+      <thead><tr><th>Strategy</th><th>Customer RPM</th><th>Customer Total</th><th>Margin</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Aggressive (win lane)</td>
+          <td class="rate-val best">$${(r.all_in_rpm * 1.06).toFixed(2)}</td>
+          <td class="rate-val">$${Math.round(miles * r.all_in_rpm * 1.06).toLocaleString()}</td>
+          <td>${((1 - rec.carrier_target_rpm / (r.all_in_rpm * 1.06)) * 100).toFixed(1)}%</td>
+        </tr>
+        <tr style="background:var(--accent-bg);">
+          <td><strong>Recommended</strong></td>
+          <td class="rate-val mid">$${rec.customer_rpm}</td>
+          <td class="rate-val">$${customerTotal.toLocaleString()}</td>
+          <td><strong>${marginPct}%</strong></td>
+        </tr>
+        <tr>
+          <td>Premium (max margin)</td>
+          <td class="rate-val high">$${(r.all_in_rpm * 1.22).toFixed(2)}</td>
+          <td class="rate-val">$${Math.round(miles * r.all_in_rpm * 1.22).toLocaleString()}</td>
+          <td>${((1 - rec.carrier_target_rpm / (r.all_in_rpm * 1.22)) * 100).toFixed(1)}%</td>
+        </tr>
+      </tbody>
+    </table>
+  `;
+}
+
+function renderInsightsFromAPI(origin, dest, equip, api) {
+  const insights = [];
+  const cap = api.capacity;
+  const fuel = api.fuel;
+  const r = api.rates;
+  const ts = api.sources.truckstop;
+  const gs = api.sources.greenscreens;
+  const indices = api.market_indices;
+  const trend = ts.rate_trend_30d || 0;
+
+  if (cap.market === 'tight') {
+    insights.push({ icon: 'var(--red-bg)', iconColor: 'var(--red)', title: 'Tight Capacity Warning',
+      text: `Truck-to-load ratio of ${cap.truck_to_load_ratio}:1 signals tight capacity. ${cap.loads_posted_7d} loads posted vs ${cap.trucks_posted_7d} trucks in the last 7 days. Book 48+ hours ahead and lock in contracted carriers.` });
+  } else if (cap.market === 'loose') {
+    insights.push({ icon: 'var(--green-bg)', iconColor: 'var(--green)', title: 'Favorable Capacity',
+      text: `Truck-to-load ratio of ${cap.truck_to_load_ratio}:1 favors shippers. Room to negotiate below-market rates. Good window for contract rate locks and RFP bidding.` });
+  }
+
+  if (trend > 3) {
+    insights.push({ icon: 'var(--red-bg)', iconColor: 'var(--red)', title: 'Rates Trending Higher',
+      text: `30-day rate trend: +${trend}%. Upward momentum suggests booking soon. Seasonal demand or capacity shifts may be driving the increase.` });
+  } else if (trend < -3) {
+    insights.push({ icon: 'var(--green-bg)', iconColor: 'var(--green)', title: 'Rates Softening',
+      text: `30-day rate trend: ${trend}%. Consider whether current rates represent a floor before committing to long-term contracts.` });
+  }
+
+  if (gs.win_probability && gs.win_probability < 0.4) {
+    insights.push({ icon: 'var(--amber-bg)', iconColor: 'var(--amber)', title: 'Low Win Probability',
+      text: `Win probability is ${(gs.win_probability * 100).toFixed(0)}% at the recommended rate. Consider pricing more aggressively or improving service terms to compete.` });
+  }
+
+  if (indices && indices.indices) {
+    const otri = indices.indices['OTRI.USA'];
+    if (otri) {
+      insights.push({ icon: 'var(--accent-bg)', iconColor: 'var(--accent)', title: `National OTRI: ${otri.value}%`,
+        text: `${otri.interpretation}. ${indices.market_summary || ''}` });
+    }
+  }
+
+  insights.push({ icon: 'var(--accent-bg)', iconColor: 'var(--accent)', title: 'Fuel Cost Analysis',
+    text: `${fuel.live ? 'Live DOE data' : 'Fallback estimate'}: $${fuel.current_price_per_gallon}/gal (as of ${fuel.as_of}). FSC adds $${fuel.fsc_per_mile}/mi ($${r.total_fuel.toLocaleString()} total). ${((r.total_fuel / r.total_all_in) * 100).toFixed(0)}% of all-in rate.` });
+
+  if (sourceStatus) {
+    const stubbed = sourceStatus.sources.filter(s => s.status === 'stub');
+    if (stubbed.length > 0) {
+      insights.push({ icon: 'var(--amber-bg)', iconColor: 'var(--amber)', title: `${stubbed.length} Sources Not Connected`,
+        text: `These sources are using simulated data: ${stubbed.map(s => s.name).join(', ')}. Set their API keys as environment variables for live market data. Free sources: ${sourceStatus.sources.filter(s => s.cost === 'Free' && s.status === 'stub').map(s => s.name).join(', ') || 'none'}.` });
+    }
+  }
+
+  document.getElementById('insights-empty').style.display = 'none';
+  document.getElementById('insights-data').style.display = 'block';
+  document.getElementById('insights-data').innerHTML = insights.map(ins => `
+    <div class="insight-card">
+      <h4>
+        <span class="i-icon" style="background:${ins.icon};color:${ins.iconColor};">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1.2"/><path d="M5 3.5v2M5 7h0" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </span>
+        ${ins.title}
+      </h4>
+      <p>${ins.text}</p>
+    </div>
+  `).join('');
+}
+
+// --- Rendering: Local fallback (identical to original) ---
+function renderMarketDataLocal(o, d, eq, data) { renderMarketDataFromLocal(o, d, eq, data); }
+function renderQuoteLocal(o, d, eq, data) { renderQuoteFromLocal(o, d, eq, data); }
+function renderInsightsLocal(o, d, eq, data) { renderInsightsFromLocal(o, d, eq, data); }
+
+function renderMarketDataFromLocal(origin, dest, equip, data) {
+  const history = genHistory(data.totalRPM, 30);
+  const eqLabel = equip === 'reefer' ? 'Reefer' : equip === 'flatbed' ? 'Flatbed' : equip === 'ltl' ? 'LTL' : 'Dry Van';
+  const svgW = 520, svgH = 160, padL = 40, padR = 10, padT = 10, padB = 30;
+  const plotW = svgW - padL - padR, plotH = svgH - padT - padB;
+  const minV = Math.min(...history) * 0.95, maxV = Math.max(...history) * 1.05;
+  const pts = history.map((v, i) => { const x = padL + (i / (history.length - 1)) * plotW; const y = padT + plotH - ((v - minV) / (maxV - minV)) * plotH; return `${x.toFixed(1)},${y.toFixed(1)}`; });
+  const line = pts.join(' ');
+  const area = `${padL},${padT + plotH} ${line} ${padL + plotW},${padT + plotH}`;
+  let yLines = '';
+  for (let i = 0; i <= 4; i++) { const y = padT + (i / 4) * plotH; const val = maxV - (i / 4) * (maxV - minV); yLines += `<line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="var(--border)" stroke-width="0.5"/><text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="var(--text-tertiary)" font-size="10" font-family="var(--mono)">$${val.toFixed(2)}</text>`; }
+  const trendIcon = data.trend > 0 ? '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 8l3-3 2 1.5L9 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 2l3 3 2-1.5L9 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  document.getElementById('market-empty').style.display = 'none';
+  document.getElementById('market-data').style.display = 'block';
+  document.getElementById('market-data').innerHTML = `
+    <div style="background:var(--amber-bg);color:var(--amber);padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;margin-bottom:16px;">Offline Mode — Run <code style="background:var(--surface);padding:2px 6px;border-radius:3px;">python3 server.py</code> for live data</div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">All-In RPM ${infoBtn('consensus_rpm')}</div><div class="kpi-value">$${data.totalRPM}</div><div class="kpi-change ${data.trend > 0 ? 'up' : 'down'}">${trendIcon} ${data.trend > 0 ? '+' : ''}${data.trend}% vs 30d</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Linehaul ${infoBtn('linehaul')}</div><div class="kpi-value">$${data.linehaul.toLocaleString()}</div><div class="kpi-change neutral">${data.miles} mi</div></div>
+      <div class="kpi-card"><div class="kpi-label">Fuel Surcharge ${infoBtn('fuel_surcharge')}</div><div class="kpi-value">$${data.fuelTotal.toLocaleString()}</div><div class="kpi-change neutral">$${data.fuelSurcharge}/mi</div></div>
+      <div class="kpi-card"><div class="kpi-label">Capacity ${infoBtn('capacity')}</div><div class="kpi-value" style="font-size:18px;"><span class="badge ${data.capacity}">${data.capacity.charAt(0).toUpperCase() + data.capacity.slice(1)}</span></div><div class="kpi-change neutral">${data.avgTransit}d transit</div></div>
+    </div>
+    <div class="chart-container"><div class="chart-title">30-Day Rate History — ${origin} → ${dest}<span>${eqLabel} · All-In RPM</span></div>
+      <svg class="chart-svg" viewBox="0 0 ${svgW} ${svgH}">${yLines}<polygon points="${area}" fill="var(--chart-area)"/><polyline points="${line}" fill="none" stroke="var(--chart-line)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${pts[pts.length-1].split(',')[0]}" cy="${pts[pts.length-1].split(',')[1]}" r="4" fill="var(--chart-line)"/></svg></div>
+    <div class="section-title">Rate Distribution</div>
+    <table class="rate-table"><thead><tr><th>Percentile</th><th>RPM</th><th>Total</th><th>Rating</th></tr></thead><tbody>
+      <tr><td>P10 ${infoBtn('p10')}</td><td class="rate-val best">$${data.p10}</td><td class="rate-val">$${Math.round(data.miles * data.p10).toLocaleString()}</td><td><span class="badge balanced">Below Market</span></td></tr>
+      <tr><td>P25 ${infoBtn('p25')}</td><td class="rate-val best">$${data.p25}</td><td class="rate-val">$${Math.round(data.miles * data.p25).toLocaleString()}</td><td><span class="badge balanced">Competitive</span></td></tr>
+      <tr><td>P50 ${infoBtn('p50')}</td><td class="rate-val mid">$${data.p50}</td><td class="rate-val">$${Math.round(data.miles * data.p50).toLocaleString()}</td><td><span class="badge loose">Market Rate</span></td></tr>
+      <tr><td>P75 ${infoBtn('p75')}</td><td class="rate-val mid">$${data.p75}</td><td class="rate-val">$${Math.round(data.miles * data.p75).toLocaleString()}</td><td><span class="badge tight">Above Market</span></td></tr>
+      <tr><td>P90 ${infoBtn('p90')}</td><td class="rate-val high">$${data.p90}</td><td class="rate-val">$${Math.round(data.miles * data.p90).toLocaleString()}</td><td><span class="badge tight">Premium</span></td></tr>
+    </tbody></table>
+  `;
+}
+
+function renderQuoteFromLocal(origin, dest, equip, data) {
+  const eqLabel = equip === 'reefer' ? 'Reefer' : equip === 'flatbed' ? 'Flatbed' : equip === 'ltl' ? 'LTL' : 'Dry Van';
+  const qid = 'LMW-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  const margin = data.capacity === 'tight' ? 0.15 : data.capacity === 'balanced' ? 0.12 : 0.10;
+  const targetRPM = +(data.totalRPM * (1 - margin * 0.3)).toFixed(2);
+  const customerRPM = +(data.totalRPM * (1 + margin)).toFixed(2);
+  const carrierCost = Math.round(data.miles * targetRPM);
+  const customerTotal = Math.round(data.miles * customerRPM);
+  const grossMargin = customerTotal - carrierCost;
+  const marginPct = ((grossMargin / customerTotal) * 100).toFixed(1);
+  const accessorial = data.capacity === 'tight' ? 150 : 75;
+
+  document.getElementById('quote-empty').style.display = 'none';
+  document.getElementById('quote-data').style.display = 'block';
+  document.getElementById('quote-data').innerHTML = `
+    <div class="quote-card">
+      <div class="quote-header"><div><h3>${origin} → ${dest}</h3><div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;"><span class="badge ${equip === 'reefer' ? 'reefer' : equip === 'flatbed' ? 'flatbed' : 'dry-van'}">${eqLabel}</span> &nbsp; ${data.miles} mi · ${data.avgTransit}d</div></div><div class="quote-id">${qid}</div></div>
+      <div class="quote-breakdown">
+        <div class="quote-line"><span class="ql-label">Linehaul (carrier) ${infoBtn('carrier_target')}</span><span class="ql-val">$${carrierCost.toLocaleString()}</span></div>
+        <div class="quote-line"><span class="ql-label">Fuel surcharge ${infoBtn('fuel_surcharge')}</span><span class="ql-val">$${data.fuelTotal.toLocaleString()}</span></div>
+        <div class="quote-line"><span class="ql-label">Accessorials ${infoBtn('accessorials')}</span><span class="ql-val">$${accessorial}</span></div>
+        <div class="quote-line"><span class="ql-label">Gross margin (${marginPct}%) ${infoBtn('margin')}</span><span class="ql-val" style="color:var(--green);">$${grossMargin.toLocaleString()}</span></div>
+      </div>
+      <div class="quote-total"><span class="qt-label">Customer Quote ${infoBtn('customer_quote')}</span><span class="qt-val">$${customerTotal.toLocaleString()}</span></div>
+      <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;text-align:right;">$${customerRPM}/mi all-in</div>
+      <div class="quote-actions">
+        <button class="btn btn-primary" onclick="alert('Quote ${qid} copied to clipboard.')">Copy Quote</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderInsightsFromLocal(origin, dest, equip, data) {
+  const insights = [];
+  if (data.capacity === 'tight') insights.push({ icon: 'var(--red-bg)', iconColor: 'var(--red)', title: 'Tight Capacity Warning', text: `The ${origin} → ${dest} corridor is experiencing tight capacity. Book 48+ hours ahead and lock in contracted carriers.` });
+  else if (data.capacity === 'loose') insights.push({ icon: 'var(--green-bg)', iconColor: 'var(--green)', title: 'Favorable Capacity', text: `Strong carrier availability. Room to negotiate below-market rates.` });
+  if (data.trend > 3) insights.push({ icon: 'var(--red-bg)', iconColor: 'var(--red)', title: 'Rates Trending Higher', text: `+${data.trend}% over 30 days. Book soon.` });
+  else if (data.trend < -3) insights.push({ icon: 'var(--green-bg)', iconColor: 'var(--green)', title: 'Rates Softening', text: `${data.trend}% over 30 days. Watch for a floor before locking contracts.` });
+  insights.push({ icon: 'var(--amber-bg)', iconColor: 'var(--amber)', title: 'Running Offline', text: `Start the server for live market data from DOE and public sources: <code>python3 server.py</code>` });
+
+  document.getElementById('insights-empty').style.display = 'none';
+  document.getElementById('insights-data').style.display = 'block';
+  document.getElementById('insights-data').innerHTML = insights.map(ins => `
+    <div class="insight-card"><h4><span class="i-icon" style="background:${ins.icon};color:${ins.iconColor};"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1.2"/><path d="M5 3.5v2M5 7h0" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></span>${ins.title}</h4><p>${ins.text}</p></div>
+  `).join('');
+}
+
+// --- Call Prep ---
+async function runCallPrep() {
+  const btn = document.getElementById('prep-btn');
+  const origin = document.getElementById('origin').value.trim();
+  const dest = document.getElementById('destination').value.trim();
+  const equip = document.getElementById('equipment').value;
+  const company = document.getElementById('prep-company').value.trim();
+  const industry = document.getElementById('prep-industry').value;
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Generating...';
+
+  let prepData = null;
+  if (serverAvailable) {
+    try {
+      const params = new URLSearchParams({ origin, destination: dest, equipment: equip, company, industry });
+      const r = await fetch(`/api/callprep?${params}`);
+      if (r.ok) prepData = await r.json();
+    } catch {}
+  }
+
+  if (prepData) {
+    renderCallPrep(prepData, origin, dest, company, industry);
+  } else {
+    renderCallPrepLocal(origin, dest, company, industry);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1v3M8 12v3M3.3 3.3l2.1 2.1M10.6 10.6l2.1 2.1M1 8h3M12 8h3M3.3 12.7l2.1-2.1M10.6 5.4l2.1-2.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Generate Call Prep`;
+}
+
+function renderCallPrep(data, origin, dest, company, industry) {
+  document.getElementById('callprep-empty').style.display = 'none';
+  const container = document.getElementById('callprep-data');
+  container.style.display = 'block';
+
+  let html = '';
+  const companyName = company || 'Prospect';
+
+  // Talking Points
+  if (data.talking_points && data.talking_points.length) {
+    html += `<div class="prep-section"><div class="prep-section-title"><span class="ps-icon" style="background:var(--green-bg);color:var(--green);">&#9654;</span> Talking Points for ${companyName}</div>`;
+    data.talking_points.forEach(tp => {
+      html += `<div class="talking-point"><div class="tp-topic">${tp.topic}</div><div class="tp-script">"${tp.point}"</div><div class="tp-data">${tp.data}</div></div>`;
+    });
+    html += '</div>';
+  }
+
+  // Objection Handlers
+  if (data.objections && data.objections.length) {
+    html += `<div class="prep-section"><div class="prep-section-title"><span class="ps-icon" style="background:var(--red-bg);color:var(--red);">&#9888;</span> Objection Busters</div>`;
+    data.objections.forEach(obj => {
+      html += `<div class="objection-card">
+        <div class="oc-objection">&#128483; "${obj.objection}"</div>
+        <div class="oc-response">${obj.response}</div>
+        <div class="oc-data">${obj.data_hook}</div>
+        <div class="oc-closer">&#10003; ${obj.closer}</div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  // Nationwide Fuel Rates
+  if (data.regional_fuel && data.regional_fuel.regions) {
+    html += renderFuelMap(data.regional_fuel);
+  }
+
+  // Alternative Routes
+  if (data.routes && data.routes.routes && data.routes.routes.length) {
+    html += renderRoutes(data.routes, origin, dest);
+  }
+
+  container.innerHTML = html;
+}
+
+function renderCallPrepLocal(origin, dest, company, industry) {
+  document.getElementById('callprep-empty').style.display = 'none';
+  const container = document.getElementById('callprep-data');
+  container.style.display = 'block';
+
+  const companyName = company || 'Prospect';
+  const d = lastResearchData;
+
+  let html = '';
+
+  // Local talking points from last research
+  html += `<div class="prep-section"><div class="prep-section-title"><span class="ps-icon" style="background:var(--green-bg);color:var(--green);">&#9654;</span> Talking Points for ${companyName}</div>`;
+  if (d) {
+    const rpm = d.rates?.all_in_rpm || d.totalRPM;
+    const miles = d.lane?.miles || d.miles;
+    const cap = d.capacity?.market || d.capacity;
+    html += `<div class="talking-point"><div class="tp-topic">Market Rate Intelligence</div><div class="tp-script">"This lane is running $${rpm}/mi all-in right now. That puts a ${miles}-mile haul at $${Math.round(miles * rpm).toLocaleString()}."</div><div class="tp-data">Rate band: $${d.rate_distribution?.p10 || d.p10}–$${d.rate_distribution?.p90 || d.p90}/mi</div></div>`;
+    if (cap === 'tight') {
+      html += `<div class="talking-point"><div class="tp-topic">Capacity Alert</div><div class="tp-script">"This corridor is tight right now. If your current broker can't cover, you'll be paying premium rates scrambling."</div><div class="tp-data">Tight market — carrier-favored conditions.</div></div>`;
+    } else if (cap === 'loose') {
+      html += `<div class="talking-point"><div class="tp-topic">Savings Opportunity</div><div class="tp-script">"Capacity is loose — great time to lock in contract rates before the market tightens."</div><div class="tp-data">Shipper-favored market. Negotiate aggressively.</div></div>`;
+    }
+  } else {
+    html += `<div class="talking-point"><div class="tp-topic">Tip</div><div class="tp-script">Run a lane research first to generate data-backed talking points for this prospect.</div><div class="tp-data">Use the lane research panel on the left.</div></div>`;
+  }
+  html += '</div>';
+
+  // Local objection handlers
+  html += `<div class="prep-section"><div class="prep-section-title"><span class="ps-icon" style="background:var(--red-bg);color:var(--red);">&#9888;</span> Objection Busters</div>`;
+  const objections = [
+    { objection: "We already have a broker", response: "Every shipper needs a backup. When your primary can't cover — and in this market it happens — who do you call?", data_hook: d ? `Rate distribution for this lane shows a ${Math.round((d.rate_distribution?.p90 || d.p90) / (d.rate_distribution?.p10 || d.p10) * 100 - 100)}% spread between P10 and P90 — volatile lanes need reliable backup.` : "National tender rejection rates have been elevated — meaning carriers are dumping contracted loads.", closer: "Let me be your insurance policy. I'll keep eyes on your lanes so when something falls through, you've got a number to call." },
+    { objection: "Your rate is too high", response: "Let me show you where that rate sits in the market.", data_hook: d ? `The P10-P90 band for this lane is $${d.rate_distribution?.p10 || d.p10}–$${d.rate_distribution?.p90 || d.p90}/mi. Below P25 and you get service failures.` : "I can pull up the exact rate distribution for any lane in 60 seconds.", closer: "The cheapest rate isn't the best rate — it's the rate where the truck actually shows up." },
+    { objection: "We handle freight internally", response: "Internal teams are great for core lanes. But what about surge capacity?", data_hook: "Even Fortune 500 shippers use brokers for 20-30% of their freight — especially surge and spot.", closer: "I'm not trying to replace your team — I want to be the resource they call when they need an extra truck." },
+    { objection: "We need to see your carrier network", response: "Absolutely — transparency builds trust.", data_hook: "Every carrier gets FMCSA safety-vetted: authority status, insurance, safety rating, out-of-service history.", closer: "I'll send you a carrier profile for any truck I put on your load. Full FMCSA data, insurance verification." },
+  ];
+  objections.forEach(obj => {
+    html += `<div class="objection-card"><div class="oc-objection">&#128483; "${obj.objection}"</div><div class="oc-response">${obj.response}</div><div class="oc-data">${obj.data_hook}</div><div class="oc-closer">&#10003; ${obj.closer}</div></div>`;
+  });
+  html += '</div>';
+
+  // Offline fuel estimates
+  html += `<div class="prep-section"><div class="prep-section-title"><span class="ps-icon" style="background:var(--amber-bg);color:var(--amber);">&#9981;</span> Nationwide Fuel Rates</div>`;
+  html += '<div style="background:var(--amber-bg);color:var(--amber);padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;margin-bottom:12px;">Offline estimates — start server for live EIA regional data</div>';
+  html += '<div class="fuel-grid">';
+  const regions = [
+    { label: 'East Coast', price: 3.89 }, { label: 'Midwest', price: 3.76 },
+    { label: 'Gulf Coast', price: 3.69 }, { label: 'Rocky Mountain', price: 3.96 },
+    { label: 'West Coast', price: 4.15 },
+  ];
+  regions.forEach(r => {
+    const fsc = Math.max(0, (r.price - 1.25) / 6).toFixed(3);
+    html += `<div class="fuel-region-card"><div class="fr-label">${r.label}</div><div class="fr-price">$${r.price.toFixed(3)}</div><div class="fr-fsc">FSC: $${fsc}/mi</div></div>`;
+  });
+  html += '</div></div>';
+
+  container.innerHTML = html;
+}
+
+function renderFuelMap(fuel) {
+  let html = `<div class="prep-section"><div class="prep-section-title"><span class="ps-icon" style="background:var(--amber-bg);color:var(--amber);">&#9981;</span> Nationwide Diesel Rates ${fuel.live ? '<span class="badge balanced" style="font-size:9px;margin-left:6px;">LIVE EIA</span>' : ''}</div>`;
+
+  // National highlight
+  const nat = fuel.national;
+  html += `<div style="background:var(--accent-bg);padding:12px 16px;border-radius:var(--radius);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+    <div><div style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary);">National Average</div><div style="font-family:var(--mono);font-size:24px;font-weight:700;">$${nat.price.toFixed(3)}/gal</div></div>
+    <div style="text-align:right;"><div style="font-size:11px;color:var(--text-tertiary);">FSC/mi</div><div style="font-family:var(--mono);font-size:18px;font-weight:600;color:var(--accent);">$${nat.fsc_per_mile}/mi</div></div>
+  </div>`;
+
+  // Regional grid
+  html += '<div class="fuel-grid">';
+  const regionOrder = ['east_coast', 'midwest', 'gulf_coast', 'rocky_mountain', 'west_coast'];
+  const cheapest = Math.min(...regionOrder.map(k => fuel.regions[k]?.price || 99));
+  const priciest = Math.max(...regionOrder.map(k => fuel.regions[k]?.price || 0));
+
+  regionOrder.forEach(key => {
+    const r = fuel.regions[key];
+    if (!r) return;
+    const isCheapest = r.price === cheapest;
+    const isPriciest = r.price === priciest;
+    const changeDir = r.change_weekly > 0 ? 'up' : r.change_weekly < 0 ? 'down' : 'flat';
+    const borderStyle = isCheapest ? 'border-color:var(--green);' : isPriciest ? 'border-color:var(--red);' : '';
+    html += `<div class="fuel-region-card" style="${borderStyle}">
+      <div class="fr-label">${r.label.replace(/ \(PADD \d\)/, '')}${isCheapest ? ' &#127942;' : ''}${isPriciest ? ' &#128293;' : ''}</div>
+      <div class="fr-price" style="${isCheapest ? 'color:var(--green);' : isPriciest ? 'color:var(--red);' : ''}">$${r.price.toFixed(3)}</div>
+      <div class="fr-fsc">FSC: $${r.fsc_per_mile}/mi</div>
+      ${r.change_weekly !== 0 ? `<div class="fr-change ${changeDir}">${r.change_weekly > 0 ? '+' : ''}$${r.change_weekly.toFixed(3)}/gal wk</div>` : '<div class="fr-change flat">No change</div>'}
+    </div>`;
+  });
+  html += '</div>';
+
+  // Spread callout
+  const spread = (priciest - cheapest).toFixed(3);
+  html += `<div style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:4px;">Regional spread: <strong>$${spread}/gal</strong> — route through cheaper fuel regions to save on FSC</div>`;
+  html += '</div>';
+  return html;
+}
+
+function renderRoutes(routeData, origin, dest) {
+  let html = `<div class="prep-section"><div class="prep-section-title"><span class="ps-icon" style="background:var(--accent-bg);color:var(--accent);">&#128739;</span> Alternative Routes — ${origin} → ${dest}</div>`;
+
+  if (routeData.recommendation) {
+    html += `<div style="background:var(--accent-bg);padding:10px 14px;border-radius:var(--radius-sm);font-size:12px;color:var(--accent);margin-bottom:12px;font-weight:500;">${routeData.recommendation}</div>`;
+  }
+
+  routeData.routes.forEach((route, i) => {
+    const isFirst = i === 0;
+    html += `<div class="route-card${isFirst ? ' recommended' : ''}">
+      <div class="rc-name">${isFirst ? '<span class="badge balanced" style="font-size:9px;">RECOMMENDED</span> ' : ''}${route.name}</div>
+      <div class="rc-highways">${route.highways}</div>
+      <div class="rc-stats">
+        <div class="rc-stat"><div class="rc-stat-val">${route.miles}</div><div class="rc-stat-label">Miles</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">${route.estimated_hours}h</div><div class="rc-stat-label">Est. Drive</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">$${route.fuel_cost_estimate.toLocaleString()}</div><div class="rc-stat-label">Est. Fuel</div></div>
+      </div>`;
+
+    // Congestion zones
+    if (route.congestion_zones && route.congestion_zones.length) {
+      html += '<div class="rc-risks" style="margin-bottom:8px;"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:4px;">Congestion Zones</div>';
+      route.congestion_zones.forEach(cz => {
+        const color = cz.severity === 'high' ? 'var(--red)' : cz.severity === 'moderate' ? 'var(--amber)' : 'var(--green)';
+        html += `<div class="rc-risk-item"><span class="rc-risk-dot" style="background:${color};"></span><span>${cz.location} <span style="color:var(--text-tertiary);">(${cz.peak_hours})</span></span></div>`;
+      });
+      html += '</div>';
+    }
+
+    // Weather risks
+    if (route.current_weather_risks && route.current_weather_risks.length) {
+      html += `<div class="rc-risks"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:4px;">Weather Risks (${routeData.season})</div>`;
+      route.current_weather_risks.forEach(wr => {
+        html += `<div class="rc-risk-item"><span class="rc-risk-dot" style="background:var(--amber);"></span><span>${wr}</span></div>`;
+      });
+      html += '</div>';
+    }
+
+    // Pros/Cons
+    html += `<div class="rc-proscons">
+      <div class="rc-pro"><strong>+</strong> ${route.pros}</div>
+      <div class="rc-con"><strong>-</strong> ${route.cons}</div>
+    </div>`;
+
+    html += '</div>';
+  });
+
+  html += '</div>';
+  return html;
+}
+
+// --- Carrier Intel ---
+async function lookupCarrier() {
+  const dot = document.getElementById('carrier-dot').value.trim();
+  if (!dot) return;
+
+  const btn = document.getElementById('carrier-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+
+  let data = null;
+  if (serverAvailable) {
+    try {
+      const r = await fetch(`/api/carrier?dot=${encodeURIComponent(dot)}`);
+      if (r.ok) data = await r.json();
+    } catch {}
+  }
+
+  if (!data) {
+    data = {
+      source: "Offline stub",
+      live: false,
+      dot_number: dot,
+      legal_name: "Sample Carrier LLC",
+      safety_rating: "Satisfactory",
+      insurance_status: "Active",
+      total_drivers: 45,
+      total_power_units: 38,
+      out_of_service: false,
+    };
+  }
+
+  renderCarrierProfile(data);
+  btn.disabled = false;
+  btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M6 10A4 4 0 106 2a4 4 0 000 8zM12 12l-3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Lookup`;
+}
+
+function renderCarrierProfile(data) {
+  const container = document.getElementById('carrier-profile');
+  container.style.display = 'block';
+
+  const statusColor = data.out_of_service ? 'var(--red)' : 'var(--green)';
+  const statusBg = data.out_of_service ? 'var(--red-bg)' : 'var(--green-bg)';
+  const statusText = data.out_of_service ? 'OUT OF SERVICE' : 'ACTIVE';
+
+  const ratingColor = data.safety_rating === 'Satisfactory' ? 'var(--green)' : data.safety_rating === 'Conditional' ? 'var(--amber)' : data.safety_rating === 'Unsatisfactory' ? 'var(--red)' : 'var(--text-secondary)';
+
+  container.innerHTML = `
+    <div class="carrier-profile">
+      <div class="cp-header">
+        <div>
+          <div class="cp-name">${data.legal_name || 'Unknown'}</div>
+          ${data.dba_name ? `<div style="font-size:12px;color:var(--text-tertiary);">DBA: ${data.dba_name}</div>` : ''}
+          <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;">${data.source} ${data.live ? '<span class="badge balanced" style="font-size:9px;">LIVE</span>' : '<span class="badge loose" style="font-size:9px;">STUB</span>'}</div>
+        </div>
+        <div class="cp-status" style="background:${statusBg};color:${statusColor};">${statusText}</div>
+      </div>
+      <div class="cp-grid">
+        <div class="cp-item"><div class="cp-label">DOT Number</div><div class="cp-value">${data.dot_number}</div></div>
+        <div class="cp-item"><div class="cp-label">Safety Rating</div><div class="cp-value" style="color:${ratingColor};">${data.safety_rating || 'Not Rated'}</div></div>
+        <div class="cp-item"><div class="cp-label">Insurance</div><div class="cp-value">${data.insurance_status || 'Unknown'}</div></div>
+        <div class="cp-item"><div class="cp-label">Operation Type</div><div class="cp-value">${data.carrier_operation || 'Interstate'}</div></div>
+        <div class="cp-item"><div class="cp-label">Drivers</div><div class="cp-value">${data.total_drivers || '—'}</div></div>
+        <div class="cp-item"><div class="cp-label">Power Units</div><div class="cp-value">${data.total_power_units || '—'}</div></div>
+      </div>
+      ${data.safety_rating === 'Unsatisfactory' ? '<div style="background:var(--red-bg);color:var(--red);padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;margin-top:12px;">&#9888; UNSATISFACTORY RATING — Do not use this carrier</div>' : ''}
+      ${data.safety_rating === 'Conditional' ? '<div style="background:var(--amber-bg);color:var(--amber);padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;margin-top:12px;">&#9888; CONDITIONAL RATING — Proceed with caution, verify insurance</div>' : ''}
+      ${data.out_of_service ? '<div style="background:var(--red-bg);color:var(--red);padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;margin-top:12px;">&#128683; CARRIER IS OUT OF SERVICE — Cannot be used</div>' : ''}
+    </div>
+  `;
+}
+
+// --- Calculators ---
+function calcDeadhead() {
+  const miles = parseFloat(document.getElementById('dh-miles').value) || 0;
+  const fuel = parseFloat(document.getElementById('dh-fuel').value) || 5.47;
+  const mpg = parseFloat(document.getElementById('dh-mpg').value) || 6.0;
+  const fuelCost = (miles / mpg) * fuel;
+  const allIn = miles * 1.52; // ~$1.52/mi including wear, tires, insurance
+  document.getElementById('dh-result').innerHTML =
+    `Deadhead cost: <strong>$${fuelCost.toFixed(2)}</strong> (fuel only) · <strong>$${allIn.toFixed(2)}</strong> all-in with wear ($1.52/mi)`;
+}
+
+function calcQuickPay() {
+  const invoice = parseFloat(document.getElementById('qp-invoice').value) || 0;
+  const factorRate = parseFloat(document.getElementById('qp-factor').value) || 3.0;
+  const qpRate = parseFloat(document.getElementById('qp-quickpay').value) || 1.5;
+  const factorCost = invoice * factorRate / 100;
+  const qpCost = invoice * qpRate / 100;
+  const savings = factorCost - qpCost;
+  document.getElementById('qp-result').innerHTML =
+    `Factoring costs carrier <strong>$${factorCost.toFixed(2)}</strong> · Quick pay: <strong>$${qpCost.toFixed(2)}</strong> · Carrier saves <strong>$${savings.toFixed(2)}/load</strong>`;
+}
+
+// Initialize calculators
+calcDeadhead();
+calcQuickPay();
+calcTradingDesk();
+
+// --- Trading Desk Engine ---
+const TL_KEY = 'lmw_trade_log';
+
+function getTradeLog() {
+  try { return JSON.parse(localStorage.getItem(TL_KEY)) || []; }
+  catch { return []; }
+}
+function saveTradeLog(log) { localStorage.setItem(TL_KEY, JSON.stringify(log)); }
+
+function calcTradingDesk() {
+  const shipperPays = parseFloat(document.getElementById('ec-shipper').value) || 0;
+  const carrierCost = parseFloat(document.getElementById('ec-carrier').value) || 0;
+  const commPct = parseFloat(document.getElementById('ec-commission').value) || 25;
+  const miles = parseFloat(document.getElementById('ec-miles').value) || 1;
+
+  const margin = shipperPays - carrierCost;
+  const marginPct = shipperPays > 0 ? ((margin / shipperPays) * 100).toFixed(1) : '0.0';
+  const commission = margin * (commPct / 100);
+  const marginRPM = (margin / miles).toFixed(2);
+  const shipperRPM = (shipperPays / miles).toFixed(2);
+
+  const marginColor = margin > 0 ? 'var(--green)' : margin < 0 ? 'var(--red)' : 'var(--text)';
+  const signal = margin > shipperPays * 0.15 ? 'buy' : margin > 0 ? 'hold' : 'avoid';
+  const signalLabel = signal === 'buy' ? 'Strong' : signal === 'hold' ? 'Thin' : 'Loss';
+
+  document.getElementById('ec-result').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>Margin: <strong style="color:${marginColor}">$${margin.toLocaleString()}</strong> (${marginPct}%) ·
+      My cut: <strong style="color:${marginColor}">$${commission.toFixed(2)}</strong></div>
+      <span class="td-signal ${signal}">${signalLabel}</span>
+    </div>
+    <div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">
+      Shipper RPM: $${shipperRPM}/mi · Margin/mi: $${marginRPM}/mi · Break-even carrier: $${shipperPays.toLocaleString()}
+    </div>
+  `;
+
+  renderScenarioMatrix(shipperPays, miles, commPct);
+  renderBreakEven(shipperPays, carrierCost, miles, commPct);
+
+  const perLoad = commission;
+  const weekly = perLoad * 5;
+  const monthly = weekly * 4;
+  const annual = monthly * 12;
+  document.getElementById('ec-projection').innerHTML = `
+    <div class="td-stats-row">
+      <div class="td-stat"><div class="tds-label">Per Load</div><div class="tds-value" style="color:var(--green);">$${perLoad.toFixed(0)}</div></div>
+      <div class="td-stat"><div class="tds-label">5/Week</div><div class="tds-value" style="color:var(--green);">$${weekly.toLocaleString()}</div></div>
+      <div class="td-stat"><div class="tds-label">Monthly</div><div class="tds-value" style="color:var(--green);">$${monthly.toLocaleString()}</div></div>
+      <div class="td-stat"><div class="tds-label">Annual</div><div class="tds-value" style="color:var(--green);">$${annual.toLocaleString()}</div></div>
+    </div>
+  `;
+
+  renderTradeLog();
+  renderAccountStats();
+}
+
+function renderScenarioMatrix(shipperPays, miles, commPct) {
+  const body = document.getElementById('td-scenario-body');
+  const d = lastResearchData;
+  const hasMarketData = d && (d.rate_distribution || d.p10);
+
+  const scenarios = [];
+  if (hasMarketData) {
+    const dist = d.rate_distribution || {};
+    [
+      { label: 'P10 — Lowball', rpm: dist.p10 || d.p10, acceptance: 95, desc: 'Almost any carrier takes it' },
+      { label: 'P25 — Below Mkt', rpm: dist.p25 || d.p25, acceptance: 80, desc: 'Most carriers accept' },
+      { label: 'P50 — Market', rpm: dist.p50 || d.p50, acceptance: 55, desc: 'Competitive — coin flip' },
+      { label: 'P75 — Above Mkt', rpm: dist.p75 || d.p75, acceptance: 25, desc: 'Only if capacity tight' },
+      { label: 'P90 — Premium', rpm: dist.p90 || d.p90, acceptance: 10, desc: 'Emergency / expedite' },
+    ].forEach(p => scenarios.push({ ...p, carrierTotal: Math.round(p.rpm * miles) }));
+  } else {
+    const baseRPM = shipperPays / miles;
+    [
+      { label: 'P10 — Lowball', pct: 0.70, acceptance: 95 },
+      { label: 'P25 — Below Mkt', pct: 0.80, acceptance: 80 },
+      { label: 'P50 — Market', pct: 0.88, acceptance: 55 },
+      { label: 'P75 — Above Mkt', pct: 0.95, acceptance: 25 },
+      { label: 'P90 — Premium', pct: 1.02, acceptance: 10 },
+    ].forEach(l => scenarios.push({ ...l, rpm: +(baseRPM * l.pct).toFixed(2), carrierTotal: Math.round(baseRPM * l.pct * miles) }));
+  }
+
+  let html = `<table class="td-scenario-table">
+    <tr><th>Scenario</th><th>Carrier RPM</th><th>Carrier $</th><th>Margin</th><th>My Cut</th><th>Accept</th><th></th></tr>`;
+
+  scenarios.forEach(s => {
+    const margin = shipperPays - s.carrierTotal;
+    const myComm = margin * (commPct / 100);
+    const mPct = shipperPays > 0 ? ((margin / shipperPays) * 100).toFixed(1) : 0;
+    const sig = margin > shipperPays * 0.15 ? 'buy' : margin > 0 ? 'hold' : 'avoid';
+    const sigLabel = sig === 'buy' ? 'BUY' : sig === 'hold' ? 'HOLD' : 'PASS';
+    const rowCls = sig === 'buy' ? 'td-best' : sig === 'avoid' ? 'td-danger' : (s.acceptance >= 50 ? 'td-likely' : '');
+    const barColor = sig === 'buy' ? 'var(--green)' : sig === 'hold' ? 'var(--yellow)' : 'var(--red)';
+
+    html += `<tr class="${rowCls}">
+      <td>${s.label}</td><td>$${s.rpm}</td><td>$${s.carrierTotal.toLocaleString()}</td>
+      <td style="color:${margin >= 0 ? 'var(--green)' : 'var(--red)'}">$${margin.toLocaleString()} (${mPct}%)</td>
+      <td style="color:${myComm >= 0 ? 'var(--green)' : 'var(--red)'}"><strong>$${myComm.toFixed(0)}</strong></td>
+      <td><span class="td-pct-bar" style="width:${s.acceptance * 0.4}px;background:${barColor};"></span>${s.acceptance}%</td>
+      <td><span class="td-signal ${sig}">${sigLabel}</span></td>
+    </tr>`;
+  });
+
+  html += '</table>';
+  html += hasMarketData
+    ? '<div style="font-size:9px;color:var(--text-tertiary);margin-top:4px;">Based on live market data</div>'
+    : '<div style="font-size:9px;color:var(--text-tertiary);margin-top:4px;">Run lane research for real rates</div>';
+  body.innerHTML = html;
+}
+
+function renderBreakEven(shipperPays, carrierCost, miles, commPct) {
+  const body = document.getElementById('td-breakeven-body');
+  const cushion = shipperPays - carrierCost;
+  const cushionPct = shipperPays > 0 ? ((cushion / shipperPays) * 100).toFixed(1) : 0;
+  const beRPM = (shipperPays / miles).toFixed(2);
+  const reward = cushion * (commPct / 100);
+  const rrRatio = carrierCost > shipperPays ? (reward / Math.abs(cushion)).toFixed(1) : '∞';
+
+  const barMax = shipperPays * 1.15 || 1;
+  const carrierPct = Math.min((carrierCost / barMax) * 100, 100);
+  const bePct = Math.min((shipperPays / barMax) * 100, 100);
+
+  const log = getTradeLog();
+  const totalEarnings = log.reduce((s, t) => s + t.commission, 0);
+
+  let html = `
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+      <div style="flex:1;min-width:110px;">
+        <div style="font-size:9px;color:var(--text-tertiary);text-transform:uppercase;">Break-Even Rate</div>
+        <div style="font-family:var(--mono);font-size:18px;font-weight:700;">$${shipperPays.toLocaleString()}</div>
+        <div style="font-size:10px;color:var(--text-secondary);">$${beRPM}/mi max carrier</div>
+      </div>
+      <div style="flex:1;min-width:110px;">
+        <div style="font-size:9px;color:var(--text-tertiary);text-transform:uppercase;">Cushion</div>
+        <div style="font-family:var(--mono);font-size:18px;font-weight:700;color:${cushion > 0 ? 'var(--green)' : 'var(--red)'};">$${cushion.toLocaleString()}</div>
+        <div style="font-size:10px;color:var(--text-secondary);">${cushionPct}% room</div>
+      </div>
+      <div style="flex:1;min-width:110px;">
+        <div style="font-size:9px;color:var(--text-tertiary);text-transform:uppercase;">Risk / Reward</div>
+        <div style="font-family:var(--mono);font-size:18px;font-weight:700;">${rrRatio}:1</div>
+        <div style="font-size:10px;color:var(--text-secondary);">$${reward.toFixed(0)} per load</div>
+      </div>
+    </div>
+    <div style="font-size:9px;color:var(--text-tertiary);margin-bottom:2px;">Carrier Cost vs Break-Even</div>
+    <div class="td-be-bar">
+      <div class="td-be-marker" style="left:${carrierPct}%;"><div class="td-be-label">You $${carrierCost.toLocaleString()}</div></div>
+      <div class="td-be-marker" style="left:${bePct}%;background:var(--red);"><div class="td-be-label" style="color:var(--red);">BE $${shipperPays.toLocaleString()}</div></div>
+    </div>`;
+
+  if (totalEarnings > 0) {
+    const loadsAtZero = cushion > 0 ? Math.floor(totalEarnings / (cushion * (commPct / 100) || 1)) : 0;
+    html += `<div style="margin-top:10px;padding:8px;background:var(--bg);border-radius:var(--radius-sm);font-size:11px;">
+      <strong>Drawdown Tolerance:</strong> $<strong style="color:var(--green);">${totalEarnings.toFixed(0)}</strong> earned total.
+      You can eat <strong>${loadsAtZero}</strong> loads at zero margin to win a relationship before going negative.
+    </div>`;
+  }
+  body.innerHTML = html;
+}
+
+function logTrade() {
+  const laneInput = document.getElementById('tl-lane');
+  const shipperInput = document.getElementById('tl-shipper');
+  const carrierInput = document.getElementById('tl-carrier');
+  const commPct = parseFloat(document.getElementById('ec-commission').value) || 25;
+
+  const lane = laneInput.value.trim() || 'Unknown';
+  const shipper = parseFloat(shipperInput.value);
+  const carrier = parseFloat(carrierInput.value);
+  if (isNaN(shipper) || isNaN(carrier)) return;
+
+  const margin = shipper - carrier;
+  const log = getTradeLog();
+  log.unshift({
+    id: Date.now(), date: new Date().toISOString(), lane, shipper, carrier,
+    margin, marginPct: shipper > 0 ? +((margin / shipper) * 100).toFixed(1) : 0,
+    commission: margin * (commPct / 100),
+  });
+  saveTradeLog(log);
+  laneInput.value = ''; shipperInput.value = ''; carrierInput.value = '';
+  calcTradingDesk();
+}
+
+function deleteTrade(id) {
+  saveTradeLog(getTradeLog().filter(t => t.id !== id));
+  calcTradingDesk();
+}
+
+function renderTradeLog() {
+  const body = document.getElementById('td-log-body');
+  const log = getTradeLog();
+  if (!log.length) { body.innerHTML = '<div class="td-log-empty">No trades logged. Record your first load above.</div>'; return; }
+
+  let html = `<table class="td-log-table"><tr><th>Date</th><th>Lane</th><th>Shipper</th><th>Carrier</th><th>Margin</th><th>My Cut</th><th></th></tr>`;
+  log.slice(0, 20).forEach(t => {
+    const d = new Date(t.date);
+    const color = t.margin >= 0 ? 'var(--green)' : 'var(--red)';
+    html += `<tr><td>${d.getMonth()+1}/${d.getDate()}</td><td>${t.lane}</td><td>$${t.shipper.toLocaleString()}</td>
+      <td>$${t.carrier.toLocaleString()}</td><td style="color:${color}">$${t.margin.toLocaleString()} (${t.marginPct}%)</td>
+      <td style="color:${color}"><strong>$${t.commission.toFixed(0)}</strong></td>
+      <td><button class="wl-carrier-remove" onclick="deleteTrade(${t.id})" title="Delete">&#10005;</button></td></tr>`;
+  });
+  html += '</table>';
+  if (log.length > 20) html += `<div style="font-size:9px;color:var(--text-tertiary);margin-top:4px;">Showing 20 of ${log.length}</div>`;
+  body.innerHTML = html;
+}
+
+function renderAccountStats() {
+  const statsEl = document.getElementById('td-account-stats');
+  const curveEl = document.getElementById('td-equity-curve');
+  const log = getTradeLog();
+  if (!log.length) { statsEl.innerHTML = ''; curveEl.innerHTML = ''; return; }
+
+  const n = log.length;
+  const wins = log.filter(t => t.margin > 0).length;
+  const winRate = ((wins / n) * 100).toFixed(0);
+  const totalComm = log.reduce((s, t) => s + t.commission, 0);
+  const totalRev = log.reduce((s, t) => s + t.shipper, 0);
+  const avgMarg = (log.reduce((s, t) => s + t.marginPct, 0) / n).toFixed(1);
+  const best = log.reduce((b, t) => t.commission > b.commission ? t : b, log[0]);
+  const worst = log.reduce((w, t) => t.commission < w.commission ? t : w, log[0]);
+  const avgComm = totalComm / n;
+
+  statsEl.innerHTML = `<div class="td-stats-row">
+    <div class="td-stat"><div class="tds-label">Total P&L</div><div class="tds-value" style="color:${totalComm >= 0 ? 'var(--green)' : 'var(--red)'};">$${totalComm.toFixed(0)}</div></div>
+    <div class="td-stat"><div class="tds-label">Trades</div><div class="tds-value">${n}</div></div>
+    <div class="td-stat"><div class="tds-label">Win Rate</div><div class="tds-value" style="color:${winRate >= 70 ? 'var(--green)' : winRate >= 50 ? 'var(--yellow)' : 'var(--red)'};">${winRate}%</div></div>
+    <div class="td-stat"><div class="tds-label">Avg Margin</div><div class="tds-value">${avgMarg}%</div></div>
+    <div class="td-stat"><div class="tds-label">Avg/Load</div><div class="tds-value">$${avgComm.toFixed(0)}</div></div>
+    <div class="td-stat"><div class="tds-label">Best</div><div class="tds-value" style="color:var(--green);">$${best.commission.toFixed(0)}</div></div>
+    <div class="td-stat"><div class="tds-label">Worst</div><div class="tds-value" style="color:${worst.commission >= 0 ? 'var(--text)' : 'var(--red)'};">$${worst.commission.toFixed(0)}</div></div>
+    <div class="td-stat"><div class="tds-label">Volume</div><div class="tds-value">$${(totalRev/1000).toFixed(0)}K</div></div>
+  </div>`;
+
+  const reversed = [...log].reverse();
+  let running = 0;
+  const cum = reversed.map(t => { running += t.commission; return running; });
+  const mx = Math.max(...cum.map(Math.abs), 1);
+  curveEl.innerHTML = cum.map((v, i) =>
+    `<div class="td-equity-bar" style="height:${Math.max(Math.abs(v)/mx*55,2)}px;background:${v>=0?'var(--green)':'var(--red)'};opacity:${0.5+(i/cum.length)*0.5};"></div>`
+  ).join('');
+}
+
+function calcEarnings() { calcTradingDesk(); }
+
+// Auto-populate fuel price from live data if available
+if (serverAvailable) {
+  fetch('/api/fuel').then(r => r.ok ? r.json() : null).then(fuel => {
+    if (fuel && fuel.current_price_per_gallon) {
+      document.getElementById('dh-fuel').value = fuel.current_price_per_gallon;
+      calcDeadhead();
+    }
+  }).catch(() => {});
+}
+
+// --- Watchlist System ---
+const WL_KEY = 'lmw_watchlist';
+
+function getWatchlist() {
+  try { return JSON.parse(localStorage.getItem(WL_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveWatchlist(list) {
+  localStorage.setItem(WL_KEY, JSON.stringify(list));
+}
+
+function laneId(origin, dest, equip) {
+  return `${origin.toLowerCase().replace(/[^a-z]/g, '')}_${dest.toLowerCase().replace(/[^a-z]/g, '')}_${equip}`;
+}
+
+function cityCode(city) {
+  const codes = {
+    'chicago': 'CHI', 'dallas': 'DAL', 'los angeles': 'LAX', 'new york': 'NYC',
+    'atlanta': 'ATL', 'miami': 'MIA', 'seattle': 'SEA', 'phoenix': 'PHX',
+    'las vegas': 'LAS', 'denver': 'DEN', 'houston': 'HOU', 'memphis': 'MEM',
+    'nashville': 'BNA', 'charlotte': 'CLT', 'indianapolis': 'IND', 'columbus': 'CMH',
+    'salt lake city': 'SLC', 'portland': 'PDX', 'san francisco': 'SFO',
+    'detroit': 'DTW', 'minneapolis': 'MSP', 'kansas city': 'MCI',
+    'st. louis': 'STL', 'tampa': 'TPA', 'orlando': 'MCO',
+    'san antonio': 'SAT', 'jacksonville': 'JAX', 'louisville': 'SDF',
+  };
+  const c = city.toLowerCase().replace(/,.*/, '').trim();
+  return codes[c] || c.substring(0, 3).toUpperCase();
+}
+
+function equipBadge(equip) {
+  const map = { 'dry-van': { label: 'DV', cls: 'dry-van' }, 'reefer': { label: 'RF', cls: 'reefer' }, 'flatbed': { label: 'FB', cls: 'flatbed' }, 'ltl': { label: 'LTL', cls: 'dry-van' } };
+  const e = map[equip] || map['dry-van'];
+  return `<span class="wl-equip badge ${e.cls}">${e.label}</span>`;
+}
+
+function pinLane() {
+  const origin = document.getElementById('origin').value.trim();
+  const dest = document.getElementById('destination').value.trim();
+  const equip = document.getElementById('equipment').value;
+  if (!origin || !dest || !lastResearchData) return;
+
+  const id = laneId(origin, dest, equip);
+  let list = getWatchlist();
+
+  const existing = list.findIndex(l => l.id === id);
+  if (existing >= 0) {
+    list.splice(existing, 1);
+    saveWatchlist(list);
+    renderWatchlist();
+    updatePinButton(origin, dest, equip);
+    return;
+  }
+
+  const d = lastResearchData;
+  const entry = {
+    id,
+    origin,
+    destination: dest,
+    equipment: equip,
+    rpm: d.rates?.all_in_rpm || d.totalRPM,
+    trend: d.sources?.truckstop?.rate_trend_30d || d.trend || 0,
+    capacity: d.capacity?.market || d.capacity,
+    miles: d.lane?.miles || d.miles,
+    fsc: d.fuel?.fsc_per_mile || d.fuelSurcharge,
+    linehaul: d.rates?.total_linehaul || d.linehaul,
+    allIn: d.rates?.total_all_in || d.allIn,
+    p10: d.rate_distribution?.p10 || d.p10,
+    p25: d.rate_distribution?.p25 || d.p25,
+    p50: d.rate_distribution?.p50 || d.p50,
+    p75: d.rate_distribution?.p75 || d.p75,
+    p90: d.rate_distribution?.p90 || d.p90,
+    fuelPrice: d.fuel?.current_price_per_gallon || 0,
+    liveSourceCount: d.live_sources || 0,
+    pinnedAt: new Date().toISOString(),
+    lastUpdated: new Date().toISOString(),
+  };
+
+  list.unshift(entry);
+  saveWatchlist(list);
+  renderWatchlist();
+  updatePinButton(origin, dest, equip);
+}
+
+function unpinLane(id) {
+  let list = getWatchlist();
+  list = list.filter(l => l.id !== id);
+  saveWatchlist(list);
+  renderWatchlist();
+  const origin = document.getElementById('origin').value.trim();
+  const dest = document.getElementById('destination').value.trim();
+  const equip = document.getElementById('equipment').value;
+  updatePinButton(origin, dest, equip);
+}
+
+function updatePinButton(origin, dest, equip) {
+  const btn = document.getElementById('pin-lane-btn');
+  if (!btn) return;
+  const id = laneId(origin, dest, equip);
+  const list = getWatchlist();
+  const isPinned = list.some(l => l.id === id);
+  btn.className = isPinned ? 'pin-btn pinned' : 'pin-btn';
+  btn.innerHTML = isPinned
+    ? '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1l1.4 2.8L10 4.2 8 6.1l.5 3.1L6 7.8 3.5 9.2 4 6.1 2 4.2l2.6-.4z" fill="currentColor"/></svg> Watching'
+    : '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1l1.4 2.8L10 4.2 8 6.1l.5 3.1L6 7.8 3.5 9.2 4 6.1 2 4.2l2.6-.4z" stroke="currentColor" stroke-width="1" fill="none"/></svg> Pin to Watchlist';
+}
+
+function toggleWatchlistDetail(id) {
+  const el = document.getElementById('wl-detail-' + id);
+  if (el) el.classList.toggle('open');
+}
+
+async function refreshWatchlistLane(id) {
+  const list = getWatchlist();
+  const entry = list.find(l => l.id === id);
+  if (!entry || !serverAvailable) return;
+
+  try {
+    const params = new URLSearchParams({ origin: entry.origin, destination: entry.destination, equipment: entry.equipment });
+    const r = await fetch(`/api/research?${params}`);
+    if (!r.ok) return;
+    const d = await r.json();
+
+    entry.rpm = d.rates.all_in_rpm;
+    entry.trend = d.sources.truckstop.rate_trend_30d || 0;
+    entry.capacity = d.capacity.market;
+    entry.miles = d.lane.miles;
+    entry.fsc = d.fuel.fsc_per_mile;
+    entry.linehaul = d.rates.total_linehaul;
+    entry.allIn = d.rates.total_all_in;
+    entry.p10 = d.rate_distribution.p10;
+    entry.p25 = d.rate_distribution.p25;
+    entry.p50 = d.rate_distribution.p50;
+    entry.p75 = d.rate_distribution.p75;
+    entry.p90 = d.rate_distribution.p90;
+    entry.fuelPrice = d.fuel.current_price_per_gallon;
+    entry.liveSourceCount = d.live_sources || 0;
+    entry.lastUpdated = new Date().toISOString();
+
+    saveWatchlist(list);
+    renderWatchlist();
+  } catch {}
+}
+
+function loadLaneFromWatchlist(id) {
+  const list = getWatchlist();
+  const entry = list.find(l => l.id === id);
+  if (!entry) return;
+
+  document.getElementById('origin').value = entry.origin;
+  document.getElementById('destination').value = entry.destination;
+  document.getElementById('equipment').value = entry.equipment;
+  switchTab('market');
+  runResearch();
+}
+
+function renderWatchlist() {
+  const container = document.getElementById('watchlist-container');
+  const list = getWatchlist();
+
+  if (!list.length) {
+    container.innerHTML = `
+      <div class="wl-empty">
+        <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+          <circle cx="28" cy="28" r="22" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M28 16l3.5 7 7.5 1.1-5.4 5.3 1.3 7.6L28 33.5l-6.9 3.5 1.3-7.6L17 24.1l7.5-1.1z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+        <h3>No lanes pinned</h3>
+        <p>Research a lane and click <strong>Pin to Watchlist</strong> to track it here. Watch rates, capacity, and fuel like a stock ticker.</p>
+      </div>
+    `;
+    return;
+  }
+
+  let html = `
+    <div class="wl-header">
+      <h3>Lane Watchlist</h3>
+      <span class="wl-count">${list.length} lane${list.length !== 1 ? 's' : ''} tracked</span>
+    </div>
+  `;
+
+  list.forEach(entry => {
+    const oCode = cityCode(entry.origin);
+    const dCode = cityCode(entry.destination);
+    const trendDir = entry.trend > 0 ? 'up' : entry.trend < 0 ? 'down' : 'flat';
+    const trendArrow = entry.trend > 0 ? '&#9650;' : entry.trend < 0 ? '&#9660;' : '&#8212;';
+    const capColor = entry.capacity === 'tight' ? 'tight' : entry.capacity === 'loose' ? 'balanced' : 'loose';
+    const capLabel = entry.capacity.charAt(0).toUpperCase() + entry.capacity.slice(1);
+    const updated = new Date(entry.lastUpdated);
+    const timeAgo = getTimeAgo(updated);
+
+    html += `
+      <div class="wl-ticker" id="wl-${entry.id}">
+        <div class="wl-ticker-row" onclick="toggleWatchlistDetail('${entry.id}')">
+          <div class="wl-symbol">${oCode}<span class="wl-arrow">&#8594;</span>${dCode}${(entry.carriers && entry.carriers.length) ? `<span class="wl-carrier-count">${entry.carriers.length}</span>` : ''}</div>
+          ${equipBadge(entry.equipment)}
+          <div class="wl-price">$${entry.rpm}</div>
+          <div class="wl-change ${trendDir}">${trendArrow} ${Math.abs(entry.trend)}%</div>
+          <div class="wl-cap"><span class="badge ${capColor}">${capLabel}</span></div>
+          <div class="wl-meta">${timeAgo}</div>
+          <div class="wl-actions" onclick="event.stopPropagation()">
+            <button title="Refresh data" onclick="refreshWatchlistLane('${entry.id}')">&#8635;</button>
+            <button title="Full research" onclick="loadLaneFromWatchlist('${entry.id}')">&#8599;</button>
+            <button class="wl-remove" title="Remove" onclick="unpinLane('${entry.id}')">&#10005;</button>
+          </div>
+        </div>
+        <div class="wl-detail" id="wl-detail-${entry.id}">
+          <div class="wl-detail-grid">
+            <div class="wl-detail-item"><div class="wdi-label">Miles</div><div class="wdi-value">${entry.miles}</div></div>
+            <div class="wl-detail-item"><div class="wdi-label">All-In Total</div><div class="wdi-value">$${(entry.allIn || 0).toLocaleString()}</div></div>
+            <div class="wl-detail-item"><div class="wdi-label">Linehaul</div><div class="wdi-value">$${(entry.linehaul || 0).toLocaleString()}</div></div>
+            <div class="wl-detail-item"><div class="wdi-label">FSC/mi</div><div class="wdi-value">$${entry.fsc || '—'}</div></div>
+            <div class="wl-detail-item"><div class="wdi-label">Diesel</div><div class="wdi-value">$${entry.fuelPrice ? entry.fuelPrice.toFixed(2) : '—'}/g</div></div>
+            <div class="wl-detail-item"><div class="wdi-label">Sources</div><div class="wdi-value">${entry.liveSourceCount}/6</div></div>
+          </div>
+          <div style="margin-top:10px;">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:6px;">Rate Distribution</div>
+            <div style="display:flex;gap:4px;align-items:flex-end;height:40px;">
+              ${renderMiniBar(entry, 'p10', 'P10')}
+              ${renderMiniBar(entry, 'p25', 'P25')}
+              ${renderMiniBar(entry, 'p50', 'P50')}
+              ${renderMiniBar(entry, 'p75', 'P75')}
+              ${renderMiniBar(entry, 'p90', 'P90')}
+            </div>
+          </div>
+          <div class="wl-carriers">
+            <div class="wl-carriers-header">
+              <span class="wl-carriers-title">Assigned Carriers${entry.carriers && entry.carriers.length ? ` (${entry.carriers.length})` : ''}</span>
+              <button class="wl-add-carrier-btn" onclick="event.stopPropagation(); toggleCarrierForm('${entry.id}')">+ Add Carrier</button>
+            </div>
+            <div class="wl-carrier-form" id="wl-cf-${entry.id}" style="display:none;">
+              <input type="text" id="wl-cf-input-${entry.id}" placeholder="DOT# or MC#" onkeydown="if(event.key==='Enter')addCarrierToLane('${entry.id}')">
+              <button onclick="addCarrierToLane('${entry.id}')">Look Up</button>
+            </div>
+            <div id="wl-carriers-list-${entry.id}">
+              ${renderLaneCarriers(entry)}
+            </div>
+          </div>
+          <div class="wl-detail-actions">
+            <button class="btn btn-primary" onclick="loadLaneFromWatchlist('${entry.id}')">Full Research</button>
+            <button class="btn btn-outline" onclick="navigator.clipboard.writeText('${entry.origin} → ${entry.destination}: $${entry.rpm}/mi all-in, ${capLabel} capacity')">Copy Summary</button>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+}
+
+function renderMiniBar(entry, key, label) {
+  const val = entry[key] || 0;
+  const max = entry.p90 || 1;
+  const pct = Math.round((val / max) * 100);
+  const color = key === 'p50' ? 'var(--accent)' : key === 'p10' || key === 'p25' ? 'var(--green)' : 'var(--red)';
+  return `<div style="flex:1;text-align:center;">
+    <div style="background:${color};opacity:0.7;height:${pct * 0.35}px;min-height:4px;border-radius:2px 2px 0 0;margin:0 1px;"></div>
+    <div style="font-size:8px;color:var(--text-tertiary);margin-top:2px;">${label}</div>
+    <div style="font-size:9px;font-family:var(--mono);font-weight:600;">$${val}</div>
+  </div>`;
+}
+
+function getTimeAgo(date) {
+  const mins = Math.round((Date.now() - date.getTime()) / 60000);
+  if (mins < 1) return 'now';
+  if (mins < 60) return mins + 'm ago';
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return hrs + 'h ago';
+  const days = Math.round(hrs / 24);
+  return days + 'd ago';
+}
+
+// --- Carrier-to-Lane Linking ---
+
+function renderLaneCarriers(entry) {
+  const carriers = entry.carriers || [];
+  if (!carriers.length) {
+    return '<div style="font-size:11px;color:var(--text-tertiary);padding:4px 0;">No carriers assigned. Add a DOT or MC number to track carriers on this lane.</div>';
+  }
+  return carriers.map(c => {
+    const safetyClass = c.safety_rating === 'Satisfactory' ? 'safe'
+      : c.safety_rating === 'Conditional' ? 'warning'
+      : c.out_of_service ? 'danger' : 'safe';
+    const safetyLabel = c.out_of_service ? 'OOS' : (c.safety_rating || 'N/R').substring(0, 4);
+    return `
+      <div class="wl-carrier-card">
+        <div class="wl-carrier-dot">DOT ${c.dot_number}</div>
+        <div class="wl-carrier-name">${c.legal_name}<span class="wl-carrier-badge ${safetyClass}">${safetyLabel}</span></div>
+        <div class="wl-carrier-stats">
+          <div class="wcs-item"><span class="wcs-label">Trucks</span><span class="wcs-value">${c.total_power_units || '—'}</span></div>
+          <div class="wcs-item"><span class="wcs-label">Drivers</span><span class="wcs-value">${c.total_drivers || '—'}</span></div>
+          <div class="wcs-item"><span class="wcs-label">Insured</span><span class="wcs-value">${c.insurance_status === 'Active' ? '&#10003;' : '&#10007;'}</span></div>
+        </div>
+        <button class="wl-carrier-remove" title="Remove carrier" onclick="event.stopPropagation(); removeCarrierFromLane('${entry.id}', '${c.dot_number}')">&#10005;</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleCarrierForm(laneId) {
+  const form = document.getElementById('wl-cf-' + laneId);
+  if (!form) return;
+  const isVisible = form.style.display !== 'none';
+  form.style.display = isVisible ? 'none' : 'flex';
+  if (!isVisible) {
+    const input = document.getElementById('wl-cf-input-' + laneId);
+    if (input) { input.value = ''; input.focus(); }
+  }
+}
+
+async function addCarrierToLane(laneId) {
+  const input = document.getElementById('wl-cf-input-' + laneId);
+  if (!input) return;
+  const rawValue = input.value.trim();
+  if (!rawValue) return;
+
+  const isDot = /^\d+$/.test(rawValue);
+  const isMC = /^(mc[-\s]?)?\d+$/i.test(rawValue);
+  const dotNum = rawValue.replace(/\D/g, '');
+
+  input.disabled = true;
+  input.value = 'Looking up...';
+
+  let carrierData;
+  try {
+    const param = isDot ? `dot=${dotNum}` : `mc=${dotNum}`;
+    const r = await fetch(`/api/carrier?${param}`);
+    if (r.ok) {
+      carrierData = await r.json();
+    }
+  } catch {}
+
+  if (!carrierData) {
+    carrierData = {
+      dot_number: dotNum,
+      legal_name: 'Carrier #' + dotNum,
+      safety_rating: 'Not Rated',
+      insurance_status: 'Unknown',
+      total_drivers: null,
+      total_power_units: null,
+      out_of_service: false,
+      live: false,
+    };
+  }
+
+  const list = getWatchlist();
+  const entry = list.find(l => l.id === laneId);
+  if (!entry) return;
+
+  if (!entry.carriers) entry.carriers = [];
+
+  const existing = entry.carriers.findIndex(c => c.dot_number === carrierData.dot_number);
+  if (existing >= 0) {
+    entry.carriers[existing] = carrierData;
+  } else {
+    entry.carriers.push(carrierData);
+  }
+  carrierData.addedAt = new Date().toISOString();
+
+  saveWatchlist(list);
+  renderWatchlist();
+
+  // Re-open the detail view since renderWatchlist closes it
+  const detail = document.getElementById('wl-detail-' + laneId);
+  if (detail) detail.classList.add('open');
+}
+
+function removeCarrierFromLane(laneId, dotNumber) {
+  const list = getWatchlist();
+  const entry = list.find(l => l.id === laneId);
+  if (!entry || !entry.carriers) return;
+
+  entry.carriers = entry.carriers.filter(c => c.dot_number !== dotNumber);
+  saveWatchlist(list);
+  renderWatchlist();
+
+  const detail = document.getElementById('wl-detail-' + laneId);
+  if (detail) detail.classList.add('open');
+}
+
+// Render watchlist on load
+renderWatchlist();
+
+// Override the runResearch completion to add Pin button
+const _origSwitchTab = switchTab;
+// Make switchTab work (already defined above, but we patch the post-research flow)
+
+// Add Pin button after research completes — patch into the existing flow
+const origRenderMarketAPI = renderMarketDataFromAPI;
+renderMarketDataFromAPI = function(origin, dest, equip, api) {
+  origRenderMarketAPI(origin, dest, equip, api);
+  addPinButton();
+};
+const origRenderMarketLocal = renderMarketDataFromLocal;
+renderMarketDataFromLocal = function(origin, dest, equip, data) {
+  origRenderMarketLocal(origin, dest, equip, data);
+  addPinButton();
+};
+
+function addPinButton() {
+  const marketData = document.getElementById('market-data');
+  if (!marketData || marketData.querySelector('.pin-btn')) return;
+  const origin = document.getElementById('origin').value.trim();
+  const dest = document.getElementById('destination').value.trim();
+  const equip = document.getElementById('equipment').value;
+  const id = laneId(origin, dest, equip);
+  const list = getWatchlist();
+  const isPinned = list.some(l => l.id === id);
+
+  const pinDiv = document.createElement('div');
+  pinDiv.style.cssText = 'display:flex;justify-content:flex-end;margin-bottom:16px;';
+  pinDiv.innerHTML = `<button class="pin-btn${isPinned ? ' pinned' : ''}" id="pin-lane-btn" onclick="pinLane()">
+    ${isPinned
+      ? '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1l1.4 2.8L10 4.2 8 6.1l.5 3.1L6 7.8 3.5 9.2 4 6.1 2 4.2l2.6-.4z" fill="currentColor"/></svg> Watching'
+      : '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1l1.4 2.8L10 4.2 8 6.1l.5 3.1L6 7.8 3.5 9.2 4 6.1 2 4.2l2.6-.4z" stroke="currentColor" stroke-width="1" fill="none"/></svg> Pin to Watchlist'
+    }
+  </button>`;
+  marketData.insertBefore(pinDiv, marketData.firstChild);
+}
+</script>
+</body>
+</html>
