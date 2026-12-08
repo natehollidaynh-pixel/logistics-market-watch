@@ -1458,36 +1458,58 @@ body {
   <!-- Right: Results -->
   <div class="results-panel">
     <div class="results-tabs">
-      <button class="tab-btn active" data-tab="watchlist" onclick="switchTab('watchlist')">
-        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1l1.7 3.5L12 5l-2.8 2.7.6 3.8L6.5 9.8 3.2 11.5l.6-3.8L1 5l3.8-.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-        Watchlist
+      <button class="tab-btn active" data-tab="brief" onclick="switchTab('brief')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="4" r="2.5" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 7v4M4 9h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Morning Brief
       </button>
-      <div class="tab-sep"></div>
       <button class="tab-btn" data-tab="market" onclick="switchTab('market')">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.5 11l3-4.5 2.5 2 4.5-6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Market
+        Market Data
       </button>
-      <button class="tab-btn" data-tab="quote" onclick="switchTab('quote')">
+      <button class="tab-btn" data-tab="spread" onclick="switchTab('spread')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.5 9l3-2 2 1.5 2-3 3 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5 5l3 1 2-2.5 2 1 3-2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/></svg>
+        Spread
+      </button>
+      <div class="tab-sep"></div>
+      <button class="tab-btn" data-tab="raterange" onclick="switchTab('raterange')">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="2" y="1.5" width="9" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 5h4M4.5 7.5h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        Quote
+        Rate Range
       </button>
       <button class="tab-btn" data-tab="callprep" onclick="switchTab('callprep')">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8 1.5v3.5h3.5M2.5 1.5h5.5l3.5 3.5v7a1 1 0 01-1 1h-8a1 1 0 01-1-1v-10a1 1 0 011-1z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Call Prep
       </button>
-      <div class="tab-sep"></div>
       <button class="tab-btn" data-tab="carrier" onclick="switchTab('carrier')">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="3" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 6.5h5M4 8.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        Carrier
+        Carrier Intel
       </button>
-      <button class="tab-btn" data-tab="insights" onclick="switchTab('insights')">
-        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 4v3M6.5 9h0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        Insights
+      <div class="tab-sep"></div>
+      <button class="tab-btn" data-tab="marketupdate" onclick="switchTab('marketupdate')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 3h9M2 6.5h9M2 10h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Market Update
+      </button>
+      <button class="tab-btn" data-tab="mystats" onclick="switchTab('mystats')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="2" y="7" width="2" height="4" rx="0.5" fill="currentColor"/><rect x="5.5" y="4" width="2" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="1.5" width="2" height="9.5" rx="0.5" fill="currentColor"/></svg>
+        My Stats
       </button>
     </div>
     <div class="results-content">
       <!-- Watchlist Tab -->
-      <div class="tab-content active" id="tab-watchlist">
+      <!-- Morning Brief Tab (home) -->
+      <div class="tab-content active" id="tab-brief">
+        <div id="brief-container">
+          <div class="empty-results">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="22" r="12" stroke="currentColor" stroke-width="2"/><path d="M32 34v14M22 42h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <h3>Morning Brief</h3>
+            <p>Your daily AI summary of fuel, rates, capacity, and weather with talking points for today's calls. Set up the Claude API key and schedule to generate briefs automatically.</p>
+            <div style="margin-top:16px;padding:16px;background:var(--surface-raised);border-radius:var(--radius);border:1px dashed var(--border);">
+              <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-tertiary);margin-bottom:8px;">Coming Soon</div>
+              <div style="font-size:13px;color:var(--text-secondary);">Configure your ANTHROPIC_API_KEY and focus regions in settings to enable automated morning briefs.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content" id="tab-watchlist" style="display:none;">
         <div id="watchlist-container"></div>
       </div>
       <!-- Market Data Tab -->
@@ -1499,12 +1521,23 @@ body {
         </div>
         <div id="market-data" style="display:none;"></div>
       </div>
-      <!-- Quote Tab -->
-      <div class="tab-content" id="tab-quote">
+      <!-- Spread Tab -->
+      <div class="tab-content" id="tab-spread">
+        <div id="spread-container">
+          <div class="empty-results">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><path d="M12 44l10-8 8 6 8-12 12 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 28l10 4 8-10 8 2 12-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+            <h3>Spot vs Contract Spread</h3>
+            <p>Track weekly spot and contract rates, view the spread chart, and use reference links to public freight data sources.</p>
+          </div>
+        </div>
+      </div>
+      <!-- Rate Range Tab (was Quote) -->
+      <div class="tab-content" id="tab-raterange">
         <div id="quote-empty" class="empty-results">
           <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="12" y="8" width="40" height="48" rx="4" stroke="currentColor" stroke-width="2"/><path d="M22 24h20M22 32h20M22 40h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <h3>No quote generated</h3>
-          <p>Run a lane research first. The agent will generate an optimized quote based on current market conditions.</p>
+          <h3>Rate Range Study</h3>
+          <p>Research a lane to see a low / fair / high rate band built from public data. This is a study tool — no quotes are saved.</p>
+          <div style="margin-top:8px;font-size:11px;color:var(--text-tertiary);">Estimate from public data</div>
         </div>
         <div id="quote-data" style="display:none;"></div>
       </div>
@@ -1697,6 +1730,26 @@ body {
             </div>
             <div id="td-account-stats"></div>
             <div class="td-equity-curve" id="td-equity-curve"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Market Update Tab -->
+      <div class="tab-content" id="tab-marketupdate">
+        <div id="marketupdate-container">
+          <div class="empty-results">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><path d="M14 16h36M14 28h36M14 40h24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <h3>Market Update Writer</h3>
+            <p>Generate a short, generic market update email from the latest data — by equipment or region, with no names, accounts, or specific rates. Copy and paste into your work email.</p>
+          </div>
+        </div>
+      </div>
+      <!-- My Stats Tab -->
+      <div class="tab-content" id="tab-mystats">
+        <div id="mystats-container">
+          <div class="empty-results">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="10" y="32" width="10" height="20" rx="2" stroke="currentColor" stroke-width="2"/><rect x="27" y="20" width="10" height="32" rx="2" stroke="currentColor" stroke-width="2"/><rect x="44" y="12" width="10" height="40" rx="2" stroke="currentColor" stroke-width="2"/></svg>
+            <h3>My Stats</h3>
+            <p>Track your own performance: calls made, quotes sent, loads closed, and commission. Numbers and dates only — no customer, lane, carrier, or rate fields.</p>
           </div>
         </div>
       </div>
