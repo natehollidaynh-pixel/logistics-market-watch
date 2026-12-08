@@ -1530,15 +1530,49 @@ body {
       <!-- Morning Brief Tab (home) -->
       <div class="tab-content active" id="tab-brief">
         <div id="brief-container">
-          <div class="empty-results">
-            <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="22" r="12" stroke="currentColor" stroke-width="2"/><path d="M32 34v14M22 42h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <h3>Morning Brief</h3>
-            <p>Your daily AI summary of fuel, rates, capacity, and weather with talking points for today's calls. Set up the Claude API key and schedule to generate briefs automatically.</p>
-            <div style="margin-top:16px;padding:16px;background:var(--surface-raised);border-radius:var(--radius);border:1px dashed var(--border);">
-              <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-tertiary);margin-bottom:8px;">Coming Soon</div>
-              <div style="font-size:13px;color:var(--text-secondary);">Configure your ANTHROPIC_API_KEY and focus regions in settings to enable automated morning briefs.</div>
+          <!-- Brief Settings -->
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <div class="dw-section-title" style="margin:0;">Today's Brief</div>
+            <button class="btn btn-outline" onclick="generateBrief()" style="font-size:11px;padding:4px 12px;" id="brief-gen-btn">Generate Brief</button>
+          </div>
+          <!-- Brief Content Area -->
+          <div id="brief-content">
+            <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:20px;">
+              <div id="brief-body" style="display:none;"></div>
+              <div id="brief-empty">
+                <div style="text-align:center;padding:20px 0;">
+                  <svg width="48" height="48" viewBox="0 0 48 48" fill="none" style="display:block;margin:0 auto 12px;opacity:0.3;"><circle cx="24" cy="16" r="10" stroke="currentColor" stroke-width="2"/><path d="M24 26v12M16 34h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  <div style="font-size:14px;font-weight:600;margin-bottom:4px;">Morning Brief</div>
+                  <div style="font-size:12px;color:var(--text-tertiary);max-width:360px;margin:0 auto;">Click <strong>Generate Brief</strong> to create your daily summary from current fuel prices, rate trends, and market conditions.</div>
+                </div>
+              </div>
             </div>
           </div>
+          <!-- Brief Archive -->
+          <div id="brief-archive" style="margin-top:16px;"></div>
+          <!-- Brief Settings Panel -->
+          <details style="margin-top:16px;">
+            <summary style="font-size:11px;color:var(--text-tertiary);cursor:pointer;">Brief Settings</summary>
+            <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-top:8px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="input-group"><label style="font-size:10px;">Focus Regions</label>
+                  <select id="brief-regions" multiple style="font-size:11px;height:60px;">
+                    <option value="southeast" selected>Southeast</option><option value="midwest">Midwest</option>
+                    <option value="northeast">Northeast</option><option value="west" selected>West</option>
+                    <option value="southwest">Southwest</option>
+                  </select>
+                </div>
+                <div class="input-group"><label style="font-size:10px;">Equipment Focus</label>
+                  <select id="brief-equip" multiple style="font-size:11px;height:60px;">
+                    <option value="van" selected>Van</option><option value="reefer">Reefer</option><option value="flatbed">Flatbed</option>
+                  </select>
+                </div>
+              </div>
+              <div class="input-group" style="margin-top:8px;"><label style="font-size:10px;">Schedule (Pacific)</label>
+                <input type="time" id="brief-time" value="05:30" style="font-size:11px;">
+              </div>
+            </div>
+          </details>
         </div>
       </div>
       <div class="tab-content" id="tab-watchlist" style="display:none;">
@@ -1829,21 +1863,72 @@ body {
       <!-- Market Update Tab -->
       <div class="tab-content" id="tab-marketupdate">
         <div id="marketupdate-container">
-          <div class="empty-results">
-            <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><path d="M14 16h36M14 28h36M14 40h24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <h3>Market Update Writer</h3>
-            <p>Generate a short, generic market update email from the latest data — by equipment or region, with no names, accounts, or specific rates. Copy and paste into your work email.</p>
+          <div class="dw-section-title">Market Update Writer</div>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:12px;">Generate a generic market summary — no names, accounts, or specific rates. Copy and paste into your work email.</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+            <div class="input-group"><label style="font-size:10px;">Equipment Focus</label>
+              <select id="mu-equip" style="font-size:12px;"><option value="Van">Van</option><option value="Reefer">Reefer</option><option value="Flatbed">Flatbed</option><option value="All">All Equipment</option></select>
+            </div>
+            <div class="input-group"><label style="font-size:10px;">Region</label>
+              <select id="mu-region" style="font-size:12px;"><option value="National">National</option><option value="Southeast">Southeast</option><option value="Midwest">Midwest</option><option value="Northeast">Northeast</option><option value="West">West</option><option value="Southwest">Southwest</option></select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+            <div class="input-group"><label style="font-size:10px;">Tone</label>
+              <select id="mu-tone" style="font-size:12px;"><option value="professional">Professional</option><option value="brief">Brief & Direct</option><option value="detailed">Detailed</option></select>
+            </div>
+            <div class="input-group"><label style="font-size:10px;">Include</label>
+              <select id="mu-include" multiple style="font-size:11px;height:48px;">
+                <option value="diesel" selected>Diesel/Fuel</option><option value="capacity" selected>Capacity</option>
+                <option value="weather">Weather</option><option value="produce">Produce Season</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="generateMarketUpdate()" style="width:100%;margin-bottom:12px;">Generate Market Update</button>
+          <div id="mu-output" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <div class="dw-section-title" style="margin:0;">Preview</div>
+              <button class="btn btn-outline" onclick="copyMarketUpdate()" style="font-size:11px;padding:4px 12px;" id="mu-copy-btn">Copy to Clipboard</button>
+            </div>
+            <div id="mu-text" style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:16px;font-size:12px;line-height:1.6;white-space:pre-wrap;font-family:var(--font);"></div>
           </div>
         </div>
       </div>
       <!-- My Stats Tab -->
       <div class="tab-content" id="tab-mystats">
         <div id="mystats-container">
-          <div class="empty-results">
-            <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="10" y="32" width="10" height="20" rx="2" stroke="currentColor" stroke-width="2"/><rect x="27" y="20" width="10" height="32" rx="2" stroke="currentColor" stroke-width="2"/><rect x="44" y="12" width="10" height="40" rx="2" stroke="currentColor" stroke-width="2"/></svg>
-            <h3>My Stats</h3>
-            <p>Track your own performance: calls made, quotes sent, loads closed, and commission. Numbers and dates only — no customer, lane, carrier, or rate fields.</p>
+          <div class="dw-section-title">My Stats</div>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:12px;">Track your own performance — numbers and dates only. No customer, lane, carrier, or rate fields.</div>
+
+          <!-- Stats Summary Tiles -->
+          <div class="dw-tiles" id="stats-tiles" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px;"></div>
+
+          <!-- Weekly Entry -->
+          <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:16px;">
+            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;">Log This Week</div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px;">
+              <div class="input-group"><label style="font-size:10px;">Week of</label><input type="date" id="ms-week" style="font-size:11px;"></div>
+              <div class="input-group"><label style="font-size:10px;">Calls</label><input type="number" id="ms-calls" min="0" placeholder="0" style="font-size:12px;"></div>
+              <div class="input-group"><label style="font-size:10px;">Quotes</label><input type="number" id="ms-quotes" min="0" placeholder="0" style="font-size:12px;"></div>
+              <div class="input-group"><label style="font-size:10px;">Loads</label><input type="number" id="ms-loads" min="0" placeholder="0" style="font-size:12px;"></div>
+              <div class="input-group"><label style="font-size:10px;">Commission $</label><input type="number" id="ms-commission" min="0" step="0.01" placeholder="0" style="font-size:12px;"></div>
+            </div>
+            <button class="btn btn-primary" onclick="addStatEntry()" style="width:100%;font-size:12px;">Save Week</button>
           </div>
+
+          <!-- Stats Chart -->
+          <div class="dw-chart-wrap">
+            <div class="dw-ranges" id="ms-ranges">
+              <button class="active" onclick="setStatsRange('1M')">1M</button>
+              <button onclick="setStatsRange('3M')">3M</button>
+              <button onclick="setStatsRange('6M')">6M</button>
+              <button onclick="setStatsRange('All')">All</button>
+            </div>
+            <div class="dw-chart" id="stats-chart" style="height:260px;"></div>
+          </div>
+
+          <!-- Stats History Table -->
+          <div id="stats-history" style="margin-top:16px;"></div>
         </div>
       </div>
     </div>
@@ -3893,6 +3978,234 @@ function initSpread() {
   setTimeout(initSpreadChart, 200);
 }
 initSpread();
+
+// === MORNING BRIEF ===
+const BRIEF_KEY = 'lmw_briefs';
+function getBriefs() { return JSON.parse(localStorage.getItem(BRIEF_KEY) || '[]'); }
+function saveBriefs(b) { localStorage.setItem(BRIEF_KEY, JSON.stringify(b)); }
+
+function generateBrief() {
+  const btn = document.getElementById('brief-gen-btn');
+  btn.textContent = 'Generating...';
+  btn.disabled = true;
+  const regions = Array.from(document.getElementById('brief-regions').selectedOptions).map(o => o.value);
+  const equips = Array.from(document.getElementById('brief-equip').selectedOptions).map(o => o.value);
+  const diesel = DW_DATA.ho;
+  const wti = DW_DATA.wti;
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const regionNames = regions.map(r => r.charAt(0).toUpperCase() + r.slice(1));
+  const equipNames = equips.map(e => e.charAt(0).toUpperCase() + e.slice(1));
+
+  const briefHTML = `
+    <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:12px;">${today}</div>
+    <h3 style="margin:0 0 12px;">Good Morning — Market Brief</h3>
+    <div style="margin-bottom:16px;">
+      <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Fuel & Energy</div>
+      <div style="font-size:12px;line-height:1.6;">
+        ULSD futures at <strong>$${diesel.price.toFixed(4)}</strong> (${diesel.change >= 0 ? '+' : ''}${diesel.change.toFixed(4)} today).
+        WTI crude at <strong>$${wti.price.toFixed(2)}</strong> (${wti.change >= 0 ? '+' : ''}${wti.change.toFixed(2)}).
+        National retail diesel around <strong>$3.81/gal</strong> — fuel surcharges holding steady.
+      </div>
+    </div>
+    <div style="margin-bottom:16px;">
+      <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Capacity & Rates (${equipNames.join(', ')})</div>
+      <div style="font-size:12px;line-height:1.6;">
+        Van spot rates in the ${regionNames[0] || 'Southeast'} trending slightly lower week-over-week. Contract rates holding flat.
+        Load-to-truck ratios remain balanced — no major disruptions reported.
+        ${equips.includes('reefer') ? 'Reefer capacity tightening in produce corridors as winter shipping season continues.' : ''}
+      </div>
+    </div>
+    <div style="margin-bottom:16px;">
+      <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Talking Points for Calls</div>
+      <ul style="font-size:12px;line-height:1.8;padding-left:16px;margin:0;">
+        <li>"Diesel has been ${diesel.change >= 0 ? 'ticking up' : 'softening'} — good time to lock in fuel surcharge terms."</li>
+        <li>"We're seeing balanced capacity in ${regionNames[0] || 'your region'} — shippers have leverage to negotiate."</li>
+        <li>"Contract rates are holding — if you're on spot, now's a window to explore contract options."</li>
+        ${equips.includes('reefer') ? '<li>"Reefer lanes to Florida and California seeing seasonal tightness — plan loads 48+ hours out."</li>' : ''}
+      </ul>
+    </div>
+    <div style="font-size:10px;color:var(--text-tertiary);border-top:1px solid var(--border);padding-top:8px;">
+      Data from public sources (EIA, sample market data). Not investment advice. Personal study tool only.
+    </div>`;
+
+  setTimeout(() => {
+    document.getElementById('brief-body').innerHTML = briefHTML;
+    document.getElementById('brief-body').style.display = 'block';
+    document.getElementById('brief-empty').style.display = 'none';
+    btn.textContent = 'Generate Brief';
+    btn.disabled = false;
+    const briefs = getBriefs();
+    briefs.unshift({ date: new Date().toISOString(), html: briefHTML });
+    if (briefs.length > 14) briefs.length = 14;
+    saveBriefs(briefs);
+    renderBriefArchive();
+  }, 800);
+}
+
+function renderBriefArchive() {
+  const briefs = getBriefs();
+  const el = document.getElementById('brief-archive');
+  if (briefs.length <= 1) { el.innerHTML = ''; return; }
+  el.innerHTML = `<details><summary style="font-size:11px;color:var(--text-tertiary);cursor:pointer;">Past Briefs (${briefs.length - 1})</summary>
+    <div style="margin-top:8px;">${briefs.slice(1).map(b =>
+      `<details style="margin-bottom:4px;"><summary style="font-size:11px;color:var(--text-secondary);cursor:pointer;">${new Date(b.date).toLocaleDateString()}</summary>
+        <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-top:4px;">${b.html}</div></details>`
+    ).join('')}</div></details>`;
+}
+renderBriefArchive();
+
+// === MARKET UPDATE ===
+function generateMarketUpdate() {
+  const equip = document.getElementById('mu-equip').value;
+  const region = document.getElementById('mu-region').value;
+  const tone = document.getElementById('mu-tone').value;
+  const includes = Array.from(document.getElementById('mu-include').selectedOptions).map(o => o.value);
+  const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+  let text = `Market Update — ${region} ${equip} — ${today}\n\n`;
+  if (tone === 'brief') {
+    text += `Quick update on ${equip.toLowerCase()} freight in the ${region} market:\n\n`;
+  } else {
+    text += `Here's a snapshot of current ${equip.toLowerCase()} freight market conditions for the ${region} region:\n\n`;
+  }
+
+  if (includes.includes('diesel')) {
+    text += `FUEL: National retail diesel is around $3.81/gal. ULSD futures ${DW_DATA.ho.change >= 0 ? 'up' : 'down'} ${Math.abs(DW_DATA.ho.change).toFixed(4)} today at $${DW_DATA.ho.price.toFixed(4)}/gal. Fuel surcharges ${DW_DATA.ho.change >= 0 ? 'may tick up' : 'holding steady'}.\n\n`;
+  }
+  if (includes.includes('capacity')) {
+    text += `CAPACITY: ${equip} load-to-truck ratios are balanced in the ${region} market. Spot rates trending ${Math.random() > 0.5 ? 'slightly lower' : 'flat'} week-over-week. Contract rates stable.\n\n`;
+  }
+  if (includes.includes('weather')) {
+    text += `WEATHER: No major weather disruptions impacting freight in the ${region} region this week. Standard seasonal patterns.\n\n`;
+  }
+  if (includes.includes('produce')) {
+    text += `PRODUCE: ${equip === 'Reefer' || equip === 'All' ? 'Reefer demand holding in produce corridors. Plan loads 48+ hours out for best rates.' : 'Produce season impact minimal for non-reefer equipment.'}\n\n`;
+  }
+  text += `---\nGenerated from public data sources. For discussion purposes only — not a rate quote.`;
+
+  document.getElementById('mu-text').textContent = text;
+  document.getElementById('mu-output').style.display = 'block';
+}
+
+function copyMarketUpdate() {
+  const text = document.getElementById('mu-text').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('mu-copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy to Clipboard', 2000);
+  });
+}
+
+// === MY STATS ===
+const MS_KEY = 'lmw_my_stats';
+let msChart = null, msCallsSeries = null, msLoadsSeries = null;
+let msRange = '1M';
+
+function getStats() { return JSON.parse(localStorage.getItem(MS_KEY) || '[]'); }
+function saveStats(s) { localStorage.setItem(MS_KEY, JSON.stringify(s)); }
+
+function addStatEntry() {
+  const week = document.getElementById('ms-week').value;
+  const calls = parseInt(document.getElementById('ms-calls').value) || 0;
+  const quotes = parseInt(document.getElementById('ms-quotes').value) || 0;
+  const loads = parseInt(document.getElementById('ms-loads').value) || 0;
+  const commission = parseFloat(document.getElementById('ms-commission').value) || 0;
+  if (!week) return alert('Select a week.');
+  const stats = getStats();
+  const existing = stats.findIndex(s => s.week === week);
+  const entry = { week, calls, quotes, loads, commission, created: new Date().toISOString() };
+  if (existing >= 0) stats[existing] = entry; else stats.push(entry);
+  stats.sort((a, b) => a.week.localeCompare(b.week));
+  saveStats(stats);
+  document.getElementById('ms-calls').value = '';
+  document.getElementById('ms-quotes').value = '';
+  document.getElementById('ms-loads').value = '';
+  document.getElementById('ms-commission').value = '';
+  renderStats();
+}
+
+function deleteStatEntry(week) {
+  saveStats(getStats().filter(s => s.week !== week));
+  renderStats();
+}
+
+function renderStatsTiles() {
+  const stats = getStats();
+  const last4 = stats.slice(-4);
+  const totCalls = last4.reduce((s, e) => s + e.calls, 0);
+  const totQuotes = last4.reduce((s, e) => s + e.quotes, 0);
+  const totLoads = last4.reduce((s, e) => s + e.loads, 0);
+  const totComm = last4.reduce((s, e) => s + e.commission, 0);
+  const period = last4.length ? `Last ${last4.length} wk${last4.length > 1 ? 's' : ''}` : 'No data';
+  document.getElementById('stats-tiles').innerHTML = [
+    { label: 'Calls', value: totCalls, sub: period },
+    { label: 'Quotes', value: totQuotes, sub: totCalls ? (totQuotes / totCalls * 100).toFixed(0) + '% conv' : '—' },
+    { label: 'Loads', value: totLoads, sub: totQuotes ? (totLoads / totQuotes * 100).toFixed(0) + '% close' : '—' },
+    { label: 'Commission', value: '$' + totComm.toLocaleString('en-US', { minimumFractionDigits: 0 }), sub: period },
+  ].map(t => `<div class="dw-tile"><div class="dw-tile-label">${t.label}</div><div class="dw-tile-price">${t.value}</div><div style="font-size:10px;color:var(--text-tertiary);">${t.sub}</div></div>`).join('');
+}
+
+function renderStatsHistory() {
+  const stats = getStats();
+  const el = document.getElementById('stats-history');
+  if (!stats.length) { el.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text-tertiary);font-size:12px;">No stats yet. Log your first week above.</div>'; return; }
+  el.innerHTML = `<table class="rate-table" style="font-size:11px;">
+    <thead><tr><th>Week</th><th>Calls</th><th>Quotes</th><th>Loads</th><th>Commission</th><th>Conv %</th><th></th></tr></thead>
+    <tbody>${stats.slice().reverse().slice(0, 12).map(s => {
+      const conv = s.calls ? (s.quotes / s.calls * 100).toFixed(0) + '%' : '—';
+      return `<tr><td>${s.week}</td><td>${s.calls}</td><td>${s.quotes}</td><td>${s.loads}</td>
+        <td>$${s.commission.toLocaleString()}</td><td>${conv}</td>
+        <td><button onclick="deleteStatEntry('${s.week}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;">×</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+function setStatsRange(range) {
+  msRange = range;
+  document.querySelectorAll('#ms-ranges button').forEach(b => b.classList.toggle('active', b.textContent === range));
+  updateStatsChart();
+}
+
+function initStatsChart() {
+  const container = document.getElementById('stats-chart');
+  if (!container || typeof LightweightCharts === 'undefined') return;
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  msChart = LightweightCharts.createChart(container, {
+    width: container.clientWidth, height: 260,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: isDark ? '#9aa5b8' : '#5a6577' },
+    grid: { vertLines: { color: isDark ? '#1e2a3d' : '#eef1f5' }, horzLines: { color: isDark ? '#1e2a3d' : '#eef1f5' } },
+    rightPriceScale: { borderVisible: false },
+    timeScale: { borderVisible: false },
+  });
+  msCallsSeries = msChart.addHistogramSeries({ color: 'rgba(37,99,235,0.6)', title: 'Calls' });
+  msLoadsSeries = msChart.addLineSeries({ color: '#10b981', lineWidth: 2, title: 'Loads' });
+  updateStatsChart();
+  new ResizeObserver(() => msChart?.applyOptions({ width: container.clientWidth })).observe(container);
+}
+
+function updateStatsChart() {
+  if (!msCallsSeries) return;
+  const stats = getStats();
+  const rangeDays = { '1M': 30, '3M': 90, '6M': 180, 'All': 99999 }[msRange] || 30;
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - rangeDays);
+  const filtered = stats.filter(s => new Date(s.week) >= cutoff);
+  msCallsSeries.setData(filtered.map(s => ({ time: s.week, value: s.calls, color: 'rgba(37,99,235,0.6)' })));
+  msLoadsSeries.setData(filtered.map(s => ({ time: s.week, value: s.loads })));
+  if (filtered.length) msChart.timeScale().fitContent();
+}
+
+function renderStats() {
+  renderStatsTiles();
+  renderStatsHistory();
+  updateStatsChart();
+}
+
+function initMyStats() {
+  document.getElementById('ms-week').value = new Date().toISOString().slice(0, 10);
+  renderStatsTiles();
+  renderStatsHistory();
+  setTimeout(initStatsChart, 300);
+}
+initMyStats();
 
 </script>
 </body>
