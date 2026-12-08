@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="LMW">
 <title>Logistics Market Watch</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 /* Logistics Market Watch — freight market analysis tool
    Layout: sidebar nav + main split (research panel / rate range)
@@ -1387,6 +1388,37 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+/* Diesel Watch */
+.dw-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.dw-tile {
+  background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px 12px; cursor: pointer; transition: border-color 0.2s;
+}
+.dw-tile.active, .dw-tile:hover { border-color: var(--accent); }
+.dw-tile-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 4px; }
+.dw-tile-price { font-family: var(--mono); font-size: 18px; font-weight: 600; }
+.dw-tile-change { font-family: var(--mono); font-size: 11px; margin-top: 2px; }
+.dw-tile-change.up { color: var(--green); }
+.dw-tile-change.down { color: var(--red); }
+.dw-tile-spark { height: 20px; margin-top: 4px; }
+.dw-tile-spark svg { width: 100%; height: 100%; }
+.dw-chart-wrap { background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 12px; position: relative; }
+.dw-chart-wrap .dw-delayed { position: absolute; top: 8px; right: 12px; font-size: 10px; color: var(--text-tertiary); }
+.dw-ranges { display: flex; gap: 4px; margin-bottom: 8px; }
+.dw-ranges button { font-size: 11px; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); cursor: pointer; }
+.dw-ranges button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.dw-chart { height: 280px; }
+.dw-inventory { background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 12px; }
+.dw-inventory-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 6px; }
+.dw-inventory-val { font-family: var(--mono); font-size: 16px; font-weight: 600; }
+.dw-inventory-change { font-family: var(--mono); font-size: 12px; margin-top: 2px; }
+.dw-stocks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.dw-stock { background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; text-align: center; }
+.dw-stock-sym { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.dw-stock-price { font-family: var(--mono); font-size: 14px; font-weight: 500; margin-top: 2px; }
+.dw-stock-chg { font-family: var(--mono); font-size: 10px; margin-top: 1px; }
+.dw-section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); font-weight: 600; margin: 16px 0 8px; display: flex; align-items: center; gap: 6px; }
 </style>
 </head>
 <body>
@@ -1514,7 +1546,29 @@ body {
       </div>
       <!-- Market Data Tab -->
       <div class="tab-content" id="tab-market">
-        <div id="market-empty" class="empty-results">
+        <!-- Diesel Watch Section -->
+        <div id="diesel-watch">
+          <div class="dw-section-title">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1c1.5 2.5 4 4 4 6.5a4 4 0 01-8 0C2 5 4.5 3.5 6 1z" fill="currentColor" opacity="0.3" stroke="currentColor" stroke-width="1"/></svg>
+            Diesel Watch
+          </div>
+          <div class="dw-tiles" id="dw-tiles"></div>
+          <div class="dw-chart-wrap">
+            <span class="dw-delayed">Delayed 15 min</span>
+            <div class="dw-ranges" id="dw-ranges">
+              <button class="active" onclick="setDWRange('1D')">1D</button>
+              <button onclick="setDWRange('1W')">1W</button>
+              <button onclick="setDWRange('1M')">1M</button>
+              <button onclick="setDWRange('6M')">6M</button>
+            </div>
+            <div class="dw-chart" id="dw-chart"></div>
+          </div>
+          <div class="dw-inventory" id="dw-inventory"></div>
+          <div class="dw-section-title">Refiner & Energy Stocks</div>
+          <div class="dw-stocks" id="dw-stocks"></div>
+        </div>
+        <!-- Lane Research Results (shown after research) -->
+        <div id="market-empty" class="empty-results" style="display:none;">
           <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="8" y="8" width="48" height="48" rx="8" stroke="currentColor" stroke-width="2"/><path d="M20 40l8-12 6 6 10-14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <h3>No lane selected</h3>
           <p>Research a lane to see market rates, historical trends, capacity data, and fuel surcharge analysis for that corridor.</p>
@@ -3533,6 +3587,151 @@ function addPinButton() {
   </button>`;
   marketData.insertBefore(pinDiv, marketData.firstChild);
 }
+// === DIESEL WATCH ===
+const DW_DATA = {
+  ho: { label: 'ULSD (HO)', price: 2.6834, change: +0.0312, pct: +1.18, history: [] },
+  wti: { label: 'WTI Crude', price: 71.23, change: -0.45, pct: -0.63, history: [] },
+  brent: { label: 'Brent Crude', price: 76.18, change: -0.28, pct: -0.37, history: [] },
+  crack: { label: 'Crack Spread', price: 0, change: 0, pct: 0, history: [] },
+};
+let dwChart = null;
+let dwSeries = null;
+let dwActiveKey = 'ho';
+let dwRange = '1M';
+
+function generateDWHistory(basePrice, days, volatility) {
+  const pts = [];
+  let p = basePrice * (1 - volatility * days * 0.001);
+  const now = new Date();
+  for (let i = days; i >= 0; i--) {
+    const d = new Date(now); d.setDate(d.getDate() - i);
+    p += (Math.random() - 0.48) * volatility;
+    p = Math.max(p * 0.9, Math.min(p, basePrice * 1.3));
+    pts.push({ time: d.toISOString().slice(0, 10), value: parseFloat(p.toFixed(4)) });
+  }
+  return pts;
+}
+
+function initDWData() {
+  DW_DATA.ho.history = generateDWHistory(2.68, 180, 0.03);
+  DW_DATA.wti.history = generateDWHistory(71.2, 180, 0.8);
+  DW_DATA.brent.history = generateDWHistory(76.2, 180, 0.7);
+  DW_DATA.crack.history = DW_DATA.ho.history.map((h, i) => {
+    const wti = DW_DATA.wti.history[i];
+    const crudeGal = wti ? wti.value / 42 : 1.7;
+    return { time: h.time, value: parseFloat((h.value - crudeGal).toFixed(4)) };
+  });
+  DW_DATA.crack.price = parseFloat((DW_DATA.ho.price - DW_DATA.wti.price / 42).toFixed(4));
+  DW_DATA.crack.change = parseFloat((DW_DATA.ho.change - DW_DATA.wti.change / 42).toFixed(4));
+  DW_DATA.crack.pct = parseFloat(((DW_DATA.crack.change / (DW_DATA.crack.price - DW_DATA.crack.change)) * 100).toFixed(2));
+}
+
+function miniSparkSVG(history, up) {
+  const last20 = history.slice(-20);
+  if (last20.length < 2) return '';
+  const vals = last20.map(h => h.value);
+  const mn = Math.min(...vals), mx = Math.max(...vals), rng = mx - mn || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1)) * 100},${100 - ((v - mn) / rng) * 100}`).join(' ');
+  const color = up ? 'var(--green)' : 'var(--red)';
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function renderDWTiles() {
+  const el = document.getElementById('dw-tiles');
+  el.innerHTML = Object.entries(DW_DATA).map(([key, d]) => {
+    const up = d.change >= 0;
+    return `<div class="dw-tile ${key === dwActiveKey ? 'active' : ''}" onclick="selectDWTile('${key}')">
+      <div class="dw-tile-label">${d.label}</div>
+      <div class="dw-tile-price">${key === 'crack' ? '$' + d.price.toFixed(4) : (d.price > 10 ? '$' + d.price.toFixed(2) : '$' + d.price.toFixed(4))}</div>
+      <div class="dw-tile-change ${up ? 'up' : 'down'}">${up ? '+' : ''}${d.change > 10 ? d.change.toFixed(2) : d.change.toFixed(4)} (${up ? '+' : ''}${d.pct}%)</div>
+      <div class="dw-tile-spark">${miniSparkSVG(d.history, up)}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectDWTile(key) {
+  dwActiveKey = key;
+  renderDWTiles();
+  updateDWChart();
+}
+
+function setDWRange(range) {
+  dwRange = range;
+  document.querySelectorAll('#dw-ranges button').forEach(b => b.classList.toggle('active', b.textContent === range));
+  updateDWChart();
+}
+
+function getRangeDays(range) {
+  return { '1D': 1, '1W': 7, '1M': 30, '6M': 180 }[range] || 30;
+}
+
+function initDWChart() {
+  const container = document.getElementById('dw-chart');
+  if (!container || typeof LightweightCharts === 'undefined') return;
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  dwChart = LightweightCharts.createChart(container, {
+    width: container.clientWidth,
+    height: 280,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: isDark ? '#9aa5b8' : '#5a6577' },
+    grid: { vertLines: { color: isDark ? '#1e2a3d' : '#eef1f5' }, horzLines: { color: isDark ? '#1e2a3d' : '#eef1f5' } },
+    crosshair: { mode: 0 },
+    rightPriceScale: { borderVisible: false },
+    timeScale: { borderVisible: false },
+  });
+  dwSeries = dwChart.addAreaSeries({
+    lineColor: '#2563eb', topColor: 'rgba(37,99,235,0.3)', bottomColor: 'rgba(37,99,235,0.02)', lineWidth: 2,
+  });
+  updateDWChart();
+  new ResizeObserver(() => dwChart?.applyOptions({ width: container.clientWidth })).observe(container);
+}
+
+function updateDWChart() {
+  if (!dwSeries) return;
+  const data = DW_DATA[dwActiveKey];
+  const days = getRangeDays(dwRange);
+  const pts = data.history.slice(-days);
+  dwSeries.setData(pts);
+  dwChart.timeScale().fitContent();
+}
+
+function renderDWInventory() {
+  const el = document.getElementById('dw-inventory');
+  const inv = 118.2; const chg = -3.4;
+  el.innerHTML = `
+    <div class="dw-inventory-title">EIA Weekly Distillate Inventory</div>
+    <div style="display:flex;align-items:baseline;gap:12px;">
+      <div class="dw-inventory-val">${inv} M bbl</div>
+      <div class="dw-inventory-change" style="color:${chg < 0 ? 'var(--red)' : 'var(--green)'};">${chg > 0 ? '+' : ''}${chg} M bbl from last week</div>
+    </div>
+  `;
+}
+
+function renderDWStocks() {
+  const stocks = [
+    { sym: 'VLO', price: 134.52, chg: +1.23, pct: +0.92 },
+    { sym: 'MPC', price: 158.91, chg: -0.67, pct: -0.42 },
+    { sym: 'PSX', price: 127.34, chg: +0.89, pct: +0.70 },
+    { sym: 'XLE', price: 87.45, chg: -0.31, pct: -0.35 },
+  ];
+  document.getElementById('dw-stocks').innerHTML = stocks.map(s => {
+    const up = s.chg >= 0;
+    return `<div class="dw-stock">
+      <div class="dw-stock-sym">${s.sym}</div>
+      <div class="dw-stock-price">$${s.price.toFixed(2)}</div>
+      <div class="dw-stock-chg" style="color:${up ? 'var(--green)' : 'var(--red)'};">${up ? '+' : ''}${s.chg.toFixed(2)} (${up ? '+' : ''}${s.pct}%)</div>
+    </div>`;
+  }).join('');
+}
+
+function initDieselWatch() {
+  initDWData();
+  renderDWTiles();
+  renderDWInventory();
+  renderDWStocks();
+  setTimeout(initDWChart, 100);
+}
+initDieselWatch();
+
 </script>
 </body>
 </html>
