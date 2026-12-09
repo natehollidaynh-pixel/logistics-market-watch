@@ -3599,7 +3599,7 @@ const SPREAD_LINKS = [
   { label: 'EIA Diesel Prices', url: 'https://www.eia.gov/petroleum/gasdiesel/' },
 ];
 const SP_KEY = 'lmw_spread_entries';
-let spChart = null, spSpotSeries = null, spContractSeries = null, spSpreadSeries = null;
+let spChart = null, spSpotSeries = null, spContractSeries = null, spSpreadSeries = null, spSpreadChart = null;
 let spEquip = 'van', spRange = '3M';
 
 function getSpreadEntries() { return JSON.parse(localStorage.getItem(SP_KEY) || '[]'); }
@@ -3690,6 +3690,26 @@ function initSpreadChart() {
   });
   spSpotSeries = spChart.addLineSeries({ color: '#ef4444', lineWidth: 2, title: 'Spot' });
   spContractSeries = spChart.addLineSeries({ color: '#2563eb', lineWidth: 2, title: 'Contract' });
+
+  const spreadContainer = document.createElement('div');
+  spreadContainer.style.cssText = 'height:120px;margin-top:4px;';
+  container.parentNode.appendChild(spreadContainer);
+  spSpreadChart = LightweightCharts.createChart(spreadContainer, {
+    width: container.clientWidth, height: 120,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: isDark ? '#9aa5b8' : '#5a6577' },
+    grid: { vertLines: { color: isDark ? '#1e2a3d' : '#eef1f5' }, horzLines: { color: isDark ? '#1e2a3d' : '#eef1f5' } },
+    crosshair: { mode: 0 },
+    rightPriceScale: { borderVisible: false },
+    timeScale: { borderVisible: false },
+  });
+  spSpreadSeries = spSpreadChart.addBaselineSeries({
+    baseValue: { type: 'price', price: 0 },
+    topLineColor: '#f87171', topFillColor1: 'rgba(248,113,113,0.3)', topFillColor2: 'rgba(248,113,113,0.05)',
+    bottomLineColor: '#2dd4bf', bottomFillColor1: 'rgba(45,212,191,0.05)', bottomFillColor2: 'rgba(45,212,191,0.3)',
+    lineWidth: 2,
+  });
+  new ResizeObserver(() => spSpreadChart?.applyOptions({ width: spreadContainer.clientWidth })).observe(spreadContainer);
+
   updateSpreadChart();
   new ResizeObserver(() => spChart?.applyOptions({ width: container.clientWidth })).observe(container);
 }
@@ -3702,6 +3722,10 @@ function updateSpreadChart() {
   const filtered = entries.filter(e => new Date(e.week) >= cutoff);
   spSpotSeries.setData(filtered.map(e => ({ time: e.week, value: e.spot })));
   spContractSeries.setData(filtered.map(e => ({ time: e.week, value: e.contract })));
+  if (spSpreadSeries) {
+    spSpreadSeries.setData(filtered.map(e => ({ time: e.week, value: +(e.spot - e.contract).toFixed(3) })));
+    if (filtered.length) spSpreadChart.timeScale().fitContent();
+  }
   if (filtered.length) spChart.timeScale().fitContent();
 }
 
