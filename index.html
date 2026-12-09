@@ -882,47 +882,7 @@ body {
   letter-spacing: 0.6px; color: var(--text-tertiary); margin-bottom: 8px;
   display: flex; align-items: center; gap: 6px;
 }
-.td-scenario-table {
-  width: 100%; border-collapse: collapse; font-size: 11px;
-}
-.td-scenario-table th {
-  font-size: 9px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.4px; color: var(--text-tertiary); padding: 6px 8px;
-  text-align: right; border-bottom: 1px solid var(--border);
-}
-.td-scenario-table th:first-child { text-align: left; }
-.td-scenario-table td {
-  padding: 7px 8px; text-align: right; font-family: var(--mono);
-  font-size: 11px; border-bottom: 1px solid var(--border-subtle);
-}
-.td-scenario-table td:first-child { text-align: left; font-family: var(--sans); font-weight: 600; }
-.td-scenario-table tr.td-best { background: var(--green-bg); }
-.td-scenario-table tr.td-likely { background: rgba(59,130,246,0.08); }
-.td-scenario-table tr.td-danger { background: var(--red-bg); }
-.td-scenario-table tr:hover { background: rgba(255,255,255,0.03); }
-.td-scenario-table .td-pct-bar {
-  display: inline-block; height: 10px; border-radius: 2px;
-  vertical-align: middle; margin-right: 4px;
-}
-.td-signal { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; }
-.td-signal.buy { background: var(--green-bg); color: var(--green); }
-.td-signal.hold { background: var(--yellow-bg); color: var(--yellow); }
-.td-signal.avoid { background: var(--red-bg); color: var(--red); }
-
-.td-be-bar {
-  height: 24px; border-radius: 4px; position: relative;
-  background: linear-gradient(90deg, var(--green) 0%, var(--yellow) 60%, var(--red) 100%);
-  margin: 8px 0; overflow: hidden;
-}
-.td-be-marker {
-  position: absolute; top: -2px; width: 2px; height: 28px;
-  background: #fff; border-radius: 1px;
-}
-.td-be-label {
-  position: absolute; top: -16px; font-size: 8px; font-weight: 700;
-  color: var(--text); transform: translateX(-50%);
-  white-space: nowrap;
-}
+.mc-mode-btn.active { background: var(--accent); color: #fff; }
 .td-stats-row {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
   gap: 6px; margin-top: 8px;
@@ -1465,6 +1425,10 @@ body {
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="2" y="1.5" width="9" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 5h4M4.5 7.5h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
         Rate Range
       </button>
+      <button class="tab-btn" data-tab="margincalc" onclick="switchTab('margincalc')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="2" y="1.5" width="9" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 4h4M6.5 4v4M4.5 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Margin Calc
+      </button>
       <button class="tab-btn" data-tab="callprep" onclick="switchTab('callprep')">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8 1.5v3.5h3.5M2.5 1.5h5.5l3.5 3.5v7a1 1 0 01-1 1h-8a1 1 0 01-1-1v-10a1 1 0 011-1z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Call Prep
@@ -1658,6 +1622,75 @@ body {
         </div>
         <div id="insights-data" style="display:none;"></div>
       </div>
+      <!-- Margin Calc Tab -->
+      <div class="tab-content" id="tab-margincalc">
+        <div id="margincalc-container">
+          <div class="dw-section-title">Margin Calculator</div>
+          <div style="font-size:10px;color:var(--text-tertiary);margin-bottom:12px;padding:6px 8px;background:var(--surface-raised);border-radius:var(--radius-sm);border-left:3px solid var(--accent);">
+            Calculator only. Nothing you type here is stored.
+          </div>
+
+          <!-- Mode Toggle -->
+          <div style="display:flex;gap:4px;margin-bottom:12px;">
+            <button class="btn btn-secondary mc-mode-btn active" data-mode="standard" onclick="setMcMode('standard')">Standard</button>
+            <button class="btn btn-secondary mc-mode-btn" data-mode="target" onclick="setMcMode('target')">Target Mode</button>
+          </div>
+
+          <!-- Standard Mode -->
+          <div id="mc-standard" class="calc-card" style="border-color:var(--green);border-width:1px;">
+            <div class="calc-row">
+              <label>Customer rate (revenue):</label>
+              <input type="number" id="mc-revenue" value="" placeholder="3000" step="50" oninput="calcMargin()">
+            </div>
+            <div class="calc-row">
+              <label>Carrier pay (cost):</label>
+              <input type="number" id="mc-cost" value="" placeholder="2800" step="50" oninput="calcMargin()">
+            </div>
+            <div class="calc-row">
+              <label>Miles (optional):</label>
+              <input type="number" id="mc-miles" value="" placeholder="921" step="10" oninput="calcMargin()">
+            </div>
+            <div class="calc-row">
+              <label>Commission %:</label>
+              <input type="number" id="mc-comm" value="25" step="1" oninput="calcMargin()">
+            </div>
+            <div id="mc-result" class="calc-result" style="line-height:1.6;"></div>
+          </div>
+
+          <!-- Target Mode -->
+          <div id="mc-target" class="calc-card" style="display:none;border-color:var(--accent);border-width:1px;">
+            <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:10px;">
+              Enter two of three values and a target margin % to solve for the third.
+            </div>
+            <div class="calc-row">
+              <label>Customer rate (revenue):</label>
+              <input type="number" id="mc-t-revenue" value="" placeholder="Leave blank to solve" step="50" oninput="calcTarget()">
+            </div>
+            <div class="calc-row">
+              <label>Carrier pay (cost):</label>
+              <input type="number" id="mc-t-cost" value="" placeholder="Leave blank to solve" step="50" oninput="calcTarget()">
+            </div>
+            <div class="calc-row">
+              <label>Target margin %:</label>
+              <input type="number" id="mc-t-margin" value="12" step="0.5" oninput="calcTarget()">
+            </div>
+            <div class="calc-row">
+              <label>Commission %:</label>
+              <input type="number" id="mc-t-comm" value="25" step="1" oninput="calcTarget()">
+            </div>
+            <div id="mc-t-result" class="calc-result" style="line-height:1.6;"></div>
+          </div>
+
+          <!-- Sensitivity Table -->
+          <div class="td-section" id="mc-sensitivity">
+            <div class="td-section-title">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 9l3-3 2 2 5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Commission Sensitivity
+            </div>
+            <div id="mc-sensitivity-body" style="font-size:11px;"></div>
+          </div>
+        </div>
+      </div>
       <!-- Call Prep Tab -->
       <div class="tab-content" id="tab-callprep">
         <div class="prep-section">
@@ -1761,61 +1794,6 @@ body {
           </div>
         </div>
 
-        <div class="calc-card" style="border-color: var(--green); border-width: 1px;">
-          <h4>
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M4 4h6a2 2 0 010 4H5a2 2 0 000 4h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Trading Desk — My Earnings
-          </h4>
-
-          <!-- Core Inputs -->
-          <div class="calc-row">
-            <label>Customer rate (revenue):</label>
-            <input type="number" id="ec-shipper" value="3000" step="50" oninput="calcTradingDesk()">
-          </div>
-          <div class="calc-row">
-            <label>Carrier pay (cost):</label>
-            <input type="number" id="ec-carrier" value="2800" step="50" oninput="calcTradingDesk()">
-          </div>
-          <div class="calc-row">
-            <label>Commission %:</label>
-            <input type="number" id="ec-commission" value="25" step="1" oninput="calcTradingDesk()">
-          </div>
-          <div class="calc-row">
-            <label>Miles:</label>
-            <input type="number" id="ec-miles" value="921" step="10" oninput="calcTradingDesk()">
-          </div>
-
-          <!-- P&L Summary -->
-          <div id="ec-result" class="calc-result" style="line-height:1.6;"></div>
-
-          <!-- Rate Scenario Matrix -->
-          <div class="td-section" id="td-scenarios">
-            <div class="td-section-title">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 9l3-3 2 2 5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              Rate Scenarios — What-If Matrix
-            </div>
-            <div id="td-scenario-body"></div>
-          </div>
-
-          <!-- Break-Even Analysis -->
-          <div class="td-section" id="td-breakeven">
-            <div class="td-section-title">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-              Break-Even &amp; Risk Tolerance
-            </div>
-            <div id="td-breakeven-body"></div>
-          </div>
-
-          <!-- Projected Earnings -->
-          <div class="td-section">
-            <div class="td-section-title">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="4" width="2" height="7" rx="0.5" fill="currentColor"/><rect x="5" y="2" width="2" height="9" rx="0.5" fill="currentColor"/><rect x="9" y="0.5" width="2" height="10.5" rx="0.5" fill="currentColor"/></svg>
-              Projected Earnings
-            </div>
-            <div id="ec-projection"></div>
-          </div>
-
-        </div>
       </div>
       <!-- Market Update Tab -->
       <div class="tab-content" id="tab-marketupdate">
@@ -2158,6 +2136,7 @@ function swapLane() {
 function switchTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
+  if (tab !== 'margincalc' && typeof clearMarginCalc === 'function') clearMarginCalc();
 }
 
 function addStep(feed, icon, title, detail) {
@@ -2261,10 +2240,6 @@ async function runResearch() {
       renderQuoteFromAPI(origin, dest, equip, apiData);
       renderInsightsFromAPI(origin, dest, equip, apiData);
 
-      // Auto-populate trading desk from research
-      if (apiData.lane && apiData.lane.miles) document.getElementById('ec-miles').value = apiData.lane.miles;
-      if (apiData.rates && apiData.rates.total_all_in) document.getElementById('ec-carrier').value = Math.round(apiData.rates.total_all_in);
-      calcTradingDesk();
 
       btn.disabled = false;
       btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M7 12A5 5 0 107 2a5 5 0 000 10zM14 14l-3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Deep Research Lane`;
@@ -2984,149 +2959,105 @@ function calcQuickPay() {
 // Initialize calculators
 calcDeadhead();
 calcQuickPay();
-calcTradingDesk();
+// --- Margin Calculator ---
 
-// --- Margin Calculator Engine ---
-
-function calcTradingDesk() {
-  const shipperPays = parseFloat(document.getElementById('ec-shipper').value) || 0;
-  const carrierCost = parseFloat(document.getElementById('ec-carrier').value) || 0;
-  const commPct = parseFloat(document.getElementById('ec-commission').value) || 25;
-  const miles = parseFloat(document.getElementById('ec-miles').value) || 1;
-
-  const margin = shipperPays - carrierCost;
-  const marginPct = shipperPays > 0 ? ((margin / shipperPays) * 100).toFixed(1) : '0.0';
-  const commission = margin * (commPct / 100);
-  const marginRPM = (margin / miles).toFixed(2);
-  const shipperRPM = (shipperPays / miles).toFixed(2);
-
-  const marginColor = margin > 0 ? 'var(--green)' : margin < 0 ? 'var(--red)' : 'var(--text)';
-  const signal = margin > shipperPays * 0.15 ? 'buy' : margin > 0 ? 'hold' : 'avoid';
-  const signalLabel = signal === 'buy' ? 'Strong' : signal === 'hold' ? 'Thin' : 'Loss';
-
-  document.getElementById('ec-result').innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <div>Margin: <strong style="color:${marginColor}">$${margin.toLocaleString()}</strong> (${marginPct}%) ·
-      My cut: <strong style="color:${marginColor}">$${commission.toFixed(2)}</strong></div>
-      <span class="td-signal ${signal}">${signalLabel}</span>
-    </div>
-    <div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">
-      Revenue/mi: $${shipperRPM}/mi · Margin/mi: $${marginRPM}/mi · Break-even carrier: $${shipperPays.toLocaleString()}
-    </div>
-  `;
-
-  renderScenarioMatrix(shipperPays, miles, commPct);
-  renderBreakEven(shipperPays, carrierCost, miles, commPct);
-
-  const perLoad = commission;
-  const weekly = perLoad * 5;
-  const monthly = weekly * 4;
-  const annual = monthly * 12;
-  document.getElementById('ec-projection').innerHTML = `
-    <div class="td-stats-row">
-      <div class="td-stat"><div class="tds-label">Per Load</div><div class="tds-value" style="color:var(--green);">$${perLoad.toFixed(0)}</div></div>
-      <div class="td-stat"><div class="tds-label">5/Week</div><div class="tds-value" style="color:var(--green);">$${weekly.toLocaleString()}</div></div>
-      <div class="td-stat"><div class="tds-label">Monthly</div><div class="tds-value" style="color:var(--green);">$${monthly.toLocaleString()}</div></div>
-      <div class="td-stat"><div class="tds-label">Annual</div><div class="tds-value" style="color:var(--green);">$${annual.toLocaleString()}</div></div>
-    </div>
-  `;
-
+function setMcMode(mode) {
+  document.querySelectorAll('.mc-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.getElementById('mc-standard').style.display = mode === 'standard' ? '' : 'none';
+  document.getElementById('mc-target').style.display = mode === 'target' ? '' : 'none';
 }
 
-function renderScenarioMatrix(shipperPays, miles, commPct) {
-  const body = document.getElementById('td-scenario-body');
-  const d = lastResearchData;
-  const hasMarketData = d && (d.rate_distribution || d.p10);
+function clearMarginCalc() {
+  ['mc-revenue','mc-cost','mc-miles'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['mc-t-revenue','mc-t-cost'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const r = document.getElementById('mc-result'); if (r) r.innerHTML = '';
+  const tr = document.getElementById('mc-t-result'); if (tr) tr.innerHTML = '';
+  const sb = document.getElementById('mc-sensitivity-body'); if (sb) sb.innerHTML = '';
+}
 
-  const scenarios = [];
-  if (hasMarketData) {
-    const dist = d.rate_distribution || {};
-    [
-      { label: 'P10 — Lowball', rpm: dist.p10 || d.p10, acceptance: 95, desc: 'Almost any carrier takes it' },
-      { label: 'P25 — Below Mkt', rpm: dist.p25 || d.p25, acceptance: 80, desc: 'Most carriers accept' },
-      { label: 'P50 — Market', rpm: dist.p50 || d.p50, acceptance: 55, desc: 'Competitive — coin flip' },
-      { label: 'P75 — Above Mkt', rpm: dist.p75 || d.p75, acceptance: 25, desc: 'Only if capacity tight' },
-      { label: 'P90 — Premium', rpm: dist.p90 || d.p90, acceptance: 10, desc: 'Emergency / expedite' },
-    ].forEach(p => scenarios.push({ ...p, carrierTotal: Math.round(p.rpm * miles) }));
-  } else {
-    const baseRPM = shipperPays / miles;
-    [
-      { label: 'P10 — Lowball', pct: 0.70, acceptance: 95 },
-      { label: 'P25 — Below Mkt', pct: 0.80, acceptance: 80 },
-      { label: 'P50 — Market', pct: 0.88, acceptance: 55 },
-      { label: 'P75 — Above Mkt', pct: 0.95, acceptance: 25 },
-      { label: 'P90 — Premium', pct: 1.02, acceptance: 10 },
-    ].forEach(l => scenarios.push({ ...l, rpm: +(baseRPM * l.pct).toFixed(2), carrierTotal: Math.round(baseRPM * l.pct * miles) }));
+function calcMargin() {
+  const revenue = parseFloat(document.getElementById('mc-revenue').value);
+  const cost = parseFloat(document.getElementById('mc-cost').value);
+  const miles = parseFloat(document.getElementById('mc-miles').value) || 0;
+  const commPct = parseFloat(document.getElementById('mc-comm').value) || 25;
+  const el = document.getElementById('mc-result');
+
+  if (isNaN(revenue) || isNaN(cost)) { el.innerHTML = ''; renderSensitivity(NaN, commPct); return; }
+
+  const margin = revenue - cost;
+  const marginPct = revenue > 0 ? ((margin / revenue) * 100).toFixed(1) : '0.0';
+  const commission = margin * (commPct / 100);
+  const color = margin > 0 ? 'var(--green)' : margin < 0 ? 'var(--red)' : 'var(--text)';
+
+  let milesLine = '';
+  if (miles > 0) {
+    milesLine = `<div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">Revenue/mi: $${(revenue / miles).toFixed(2)} · Cost/mi: $${(cost / miles).toFixed(2)} · Margin/mi: $${(margin / miles).toFixed(2)}</div>`;
   }
 
-  let html = `<table class="td-scenario-table">
-    <tr><th>Scenario</th><th>Carrier RPM</th><th>Carrier $</th><th>Margin</th><th>My Cut</th><th>Accept</th><th></th></tr>`;
+  el.innerHTML = `
+    <div>Gross margin: <strong style="color:${color}">$${margin.toLocaleString()}</strong> (${marginPct}%)</div>
+    <div>My commission (${commPct}%): <strong style="color:${color}">$${commission.toFixed(2)}</strong></div>
+    ${milesLine}
+  `;
 
-  scenarios.forEach(s => {
-    const margin = shipperPays - s.carrierTotal;
-    const myComm = margin * (commPct / 100);
-    const mPct = shipperPays > 0 ? ((margin / shipperPays) * 100).toFixed(1) : 0;
-    const sig = margin > shipperPays * 0.15 ? 'buy' : margin > 0 ? 'hold' : 'avoid';
-    const sigLabel = sig === 'buy' ? 'BUY' : sig === 'hold' ? 'HOLD' : 'PASS';
-    const rowCls = sig === 'buy' ? 'td-best' : sig === 'avoid' ? 'td-danger' : (s.acceptance >= 50 ? 'td-likely' : '');
-    const barColor = sig === 'buy' ? 'var(--green)' : sig === 'hold' ? 'var(--yellow)' : 'var(--red)';
+  renderSensitivity(revenue, commPct);
+}
 
-    html += `<tr class="${rowCls}">
-      <td>${s.label}</td><td>$${s.rpm}</td><td>$${s.carrierTotal.toLocaleString()}</td>
-      <td style="color:${margin >= 0 ? 'var(--green)' : 'var(--red)'}">$${margin.toLocaleString()} (${mPct}%)</td>
-      <td style="color:${myComm >= 0 ? 'var(--green)' : 'var(--red)'}"><strong>$${myComm.toFixed(0)}</strong></td>
-      <td><span class="td-pct-bar" style="width:${s.acceptance * 0.4}px;background:${barColor};"></span>${s.acceptance}%</td>
-      <td><span class="td-signal ${sig}">${sigLabel}</span></td>
-    </tr>`;
+function calcTarget() {
+  const revenue = parseFloat(document.getElementById('mc-t-revenue').value);
+  const cost = parseFloat(document.getElementById('mc-t-cost').value);
+  const targetPct = parseFloat(document.getElementById('mc-t-margin').value) || 12;
+  const commPct = parseFloat(document.getElementById('mc-t-comm').value) || 25;
+  const el = document.getElementById('mc-t-result');
+
+  if (!isNaN(revenue) && isNaN(cost)) {
+    const maxCost = revenue * (1 - targetPct / 100);
+    const margin = revenue - maxCost;
+    const commission = margin * (commPct / 100);
+    el.innerHTML = `
+      <div>Max carrier pay: <strong style="color:var(--accent);">$${Math.round(maxCost).toLocaleString()}</strong></div>
+      <div>Gross margin: $${Math.round(margin).toLocaleString()} (${targetPct}%) · Commission: $${commission.toFixed(2)}</div>
+    `;
+  } else if (isNaN(revenue) && !isNaN(cost)) {
+    const minRevenue = cost / (1 - targetPct / 100);
+    const margin = minRevenue - cost;
+    const commission = margin * (commPct / 100);
+    el.innerHTML = `
+      <div>Min customer rate: <strong style="color:var(--accent);">$${Math.round(minRevenue).toLocaleString()}</strong></div>
+      <div>Gross margin: $${Math.round(margin).toLocaleString()} (${targetPct}%) · Commission: $${commission.toFixed(2)}</div>
+    `;
+  } else if (!isNaN(revenue) && !isNaN(cost)) {
+    const margin = revenue - cost;
+    const actualPct = revenue > 0 ? ((margin / revenue) * 100).toFixed(1) : '0.0';
+    const commission = margin * (commPct / 100);
+    const color = parseFloat(actualPct) >= targetPct ? 'var(--green)' : 'var(--red)';
+    el.innerHTML = `
+      <div>Actual margin: <strong style="color:${color}">${actualPct}%</strong> (target: ${targetPct}%)</div>
+      <div>Gross: $${margin.toLocaleString()} · Commission: $${commission.toFixed(2)}</div>
+      <div style="font-size:10px;color:${color};margin-top:4px;">${parseFloat(actualPct) >= targetPct ? 'Meets target' : 'Below target — adjust pricing'}</div>
+    `;
+  } else {
+    el.innerHTML = '';
+  }
+}
+
+function renderSensitivity(revenue, commPct) {
+  const body = document.getElementById('mc-sensitivity-body');
+  if (isNaN(revenue) || revenue <= 0) { body.innerHTML = ''; return; }
+
+  const margins = [8, 10, 12, 15, 18];
+  let html = '<table style="width:100%;border-collapse:collapse;font-size:11px;"><tr><th style="text-align:left;padding:4px 6px;font-size:9px;color:var(--text-tertiary);">Margin %</th><th style="text-align:right;padding:4px 6px;font-size:9px;color:var(--text-tertiary);">Gross $</th><th style="text-align:right;padding:4px 6px;font-size:9px;color:var(--text-tertiary);">Max Carrier</th><th style="text-align:right;padding:4px 6px;font-size:9px;color:var(--text-tertiary);">Commission</th></tr>';
+  margins.forEach(m => {
+    const gross = revenue * (m / 100);
+    const maxCarrier = revenue - gross;
+    const comm = gross * (commPct / 100);
+    html += `<tr style="border-bottom:1px solid var(--border-subtle);"><td style="padding:4px 6px;">${m}%</td><td style="text-align:right;padding:4px 6px;font-family:var(--mono);">$${Math.round(gross).toLocaleString()}</td><td style="text-align:right;padding:4px 6px;font-family:var(--mono);">$${Math.round(maxCarrier).toLocaleString()}</td><td style="text-align:right;padding:4px 6px;font-family:var(--mono);color:var(--green);">$${comm.toFixed(0)}</td></tr>`;
   });
-
   html += '</table>';
-  html += hasMarketData
-    ? '<div style="font-size:9px;color:var(--text-tertiary);margin-top:4px;">Based on live market data</div>'
-    : '<div style="font-size:9px;color:var(--text-tertiary);margin-top:4px;">Run lane research for real rates</div>';
   body.innerHTML = html;
 }
 
-function renderBreakEven(shipperPays, carrierCost, miles, commPct) {
-  const body = document.getElementById('td-breakeven-body');
-  const cushion = shipperPays - carrierCost;
-  const cushionPct = shipperPays > 0 ? ((cushion / shipperPays) * 100).toFixed(1) : 0;
-  const beRPM = (shipperPays / miles).toFixed(2);
-  const reward = cushion * (commPct / 100);
-  const rrRatio = carrierCost > shipperPays ? (reward / Math.abs(cushion)).toFixed(1) : '∞';
-
-  const barMax = shipperPays * 1.15 || 1;
-  const carrierPct = Math.min((carrierCost / barMax) * 100, 100);
-  const bePct = Math.min((shipperPays / barMax) * 100, 100);
-
-  let html = `
-    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
-      <div style="flex:1;min-width:110px;">
-        <div style="font-size:9px;color:var(--text-tertiary);text-transform:uppercase;">Break-Even Rate</div>
-        <div style="font-family:var(--mono);font-size:18px;font-weight:700;">$${shipperPays.toLocaleString()}</div>
-        <div style="font-size:10px;color:var(--text-secondary);">$${beRPM}/mi max carrier</div>
-      </div>
-      <div style="flex:1;min-width:110px;">
-        <div style="font-size:9px;color:var(--text-tertiary);text-transform:uppercase;">Cushion</div>
-        <div style="font-family:var(--mono);font-size:18px;font-weight:700;color:${cushion > 0 ? 'var(--green)' : 'var(--red)'};">$${cushion.toLocaleString()}</div>
-        <div style="font-size:10px;color:var(--text-secondary);">${cushionPct}% room</div>
-      </div>
-      <div style="flex:1;min-width:110px;">
-        <div style="font-size:9px;color:var(--text-tertiary);text-transform:uppercase;">Risk / Reward</div>
-        <div style="font-family:var(--mono);font-size:18px;font-weight:700;">${rrRatio}:1</div>
-        <div style="font-size:10px;color:var(--text-secondary);">$${reward.toFixed(0)} per load</div>
-      </div>
-    </div>
-    <div style="font-size:9px;color:var(--text-tertiary);margin-bottom:2px;">Carrier Cost vs Break-Even</div>
-    <div class="td-be-bar">
-      <div class="td-be-marker" style="left:${carrierPct}%;"><div class="td-be-label">You $${carrierCost.toLocaleString()}</div></div>
-      <div class="td-be-marker" style="left:${bePct}%;background:var(--red);"><div class="td-be-label" style="color:var(--red);">BE $${shipperPays.toLocaleString()}</div></div>
-    </div>`;
-
-  body.innerHTML = html;
-}
-
-function calcEarnings() { calcTradingDesk(); }
+function calcEarnings() { calcMargin(); }
 
 // Auto-populate fuel price from live data if available
 if (serverAvailable) {
