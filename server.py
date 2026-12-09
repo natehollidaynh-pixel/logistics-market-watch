@@ -35,7 +35,7 @@ if env_path.exists():
                 if val and key not in os.environ:
                     os.environ[key] = val
 
-from services import doe_fuel, dat, truckstop, greenscreens, sonar, fmcsa, routes
+from services import doe_fuel, spot_rates, market_rates, rate_prediction, market_indices, fmcsa, routes
 
 PORT = int(os.environ.get("PORT", 8080))
 STATIC_DIR = Path(__file__).parent
@@ -52,10 +52,10 @@ def parse_location(loc_string):
 
 
 EQUIPMENT_MAP = {
-    "dry-van": {"dat": "V", "truckstop": "Van", "greenscreens": "V", "label": "Dry Van"},
-    "reefer": {"dat": "R", "truckstop": "Reefer", "greenscreens": "R", "label": "Reefer"},
-    "flatbed": {"dat": "F", "truckstop": "Flatbed", "greenscreens": "F", "label": "Flatbed"},
-    "ltl": {"dat": "V", "truckstop": "Van", "greenscreens": "V", "label": "LTL"},
+    "dry-van": {"spot": "V", "market": "Van", "predict": "V", "label": "Dry Van"},
+    "reefer": {"spot": "R", "market": "Reefer", "predict": "R", "label": "Reefer"},
+    "flatbed": {"spot": "F", "market": "Flatbed", "predict": "F", "label": "Flatbed"},
+    "ltl": {"spot": "V", "market": "Van", "predict": "V", "label": "LTL"},
 }
 
 
@@ -89,7 +89,7 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
                     mc_number=params.get("mc"),
                 )
             elif path == "/api/market-indices":
-                result = sonar.get_market_indices()
+                result = market_indices.get_market_indices()
             elif path == "/api/fuel/regional":
                 result = doe_fuel.get_regional_prices()
             elif path == "/api/routes":
@@ -124,19 +124,19 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
         eq = EQUIPMENT_MAP.get(equip, EQUIPMENT_MAP["dry-van"])
 
         fuel = doe_fuel.get_fuel_prices()
-        dat_spot = dat.get_spot_rates(o_city, o_state, d_city, d_state, eq["dat"])
-        dat_contract = dat.get_contract_rates(o_city, o_state, d_city, d_state, eq["dat"])
-        dat_history = dat.get_lane_history(o_city, o_state, d_city, d_state, eq["dat"])
-        dat_capacity = dat.get_capacity(o_city, o_state, d_city, d_state, eq["dat"])
-        ts_rates = truckstop.get_rates(o_city, o_state, d_city, d_state, eq["truckstop"])
-        gs_prediction = greenscreens.get_rate_prediction(
-            o_state, d_state, eq["greenscreens"],
+        spot = spot_rates.get_spot_rates(o_city, o_state, d_city, d_state, eq["spot"])
+        contract = spot_rates.get_contract_rates(o_city, o_state, d_city, d_state, eq["spot"])
+        history = spot_rates.get_lane_history(o_city, o_state, d_city, d_state, eq["spot"])
+        capacity = spot_rates.get_capacity(o_city, o_state, d_city, d_state, eq["spot"])
+        mkt_rates = market_rates.get_rates(o_city, o_state, d_city, d_state, eq["market"])
+        prediction = rate_prediction.get_rate_prediction(
+            o_state, d_state, eq["predict"],
             params.get("date"),
         )
-        sonar_indices = sonar.get_market_indices()
+        mkt_indices = market_indices.get_market_indices()
 
         avg_rpm = round(
-            (dat_spot["avg_rpm"] + ts_rates["avg_rate_per_mile"] + gs_prediction["predicted_rpm"]) / 3,
+            (spot["avg_rpm"] + mkt_rates["avg_rate_per_mile"] + prediction["predicted_rpm"]) / 3,
             2,
         )
         fsc = fuel["fsc_per_mile"]
@@ -160,14 +160,14 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
                 "total_all_in": round(miles * (avg_rpm + fsc)),
             },
             "sources": {
-                "dat_spot": dat_spot,
-                "dat_contract": dat_contract,
-                "truckstop": ts_rates,
-                "greenscreens": gs_prediction,
+                "spot_rate": spot,
+                "contract_rate": contract,
+                "market_avg": mkt_rates,
+                "rate_prediction": prediction,
             },
-            "capacity": dat_capacity,
-            "history": dat_history,
-            "market_indices": sonar_indices,
+            "capacity": capacity,
+            "history": history,
+            "market_indices": mkt_indices,
             "rate_distribution": {
                 "p10": round((avg_rpm + fsc) * 0.82, 2),
                 "p25": round((avg_rpm + fsc) * 0.90, 2),
@@ -181,7 +181,7 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
                 "margin_pct": 12,
                 "strategy": "balanced",
             },
-            "live_sources": sum(1 for s in [fuel, dat_spot, ts_rates, gs_prediction] if s.get("live")),
+            "live_sources": sum(1 for s in [fuel, spot, mkt_rates, prediction] if s.get("live")),
             "total_sources": 4,
         }
 

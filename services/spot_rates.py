@@ -1,40 +1,27 @@
 """
-DAT iQ / DAT API Integration — STUB
+Spot & Contract Rate Benchmarks — STUB
 
-DAT is the largest freight marketplace in North America. Their API provides:
-- Spot rate benchmarks (RPM by lane, equipment, date)
-- Contract rate averages
-- Lane scoring and volume
-- Truck-to-load ratios (capacity indicator)
-- 13-week rate history
+Sample rate data for lane research. When a paid data subscription is configured,
+this module will fetch live spot and contract rate benchmarks.
 
-To activate:
-1. Contact DAT sales: https://www.dat.com/data-services
-2. Get API credentials (client_id, client_secret)
-3. Set env vars: DAT_CLIENT_ID, DAT_CLIENT_SECRET
-4. The auth flow below handles token refresh automatically
-
-Pricing: Enterprise tier, typically $500–2,000/mo depending on query volume.
+Currently generates sample data based on lane characteristics.
 """
 
 import os
 import json
 from datetime import datetime
 
-DAT_API_BASE = "https://freight.dat.com/api/v2"
-DAT_AUTH_URL = "https://identity.dat.com/access/token"
-
-
-def get_credentials():
-    return {
-        "client_id": os.environ.get("DAT_CLIENT_ID"),
-        "client_secret": os.environ.get("DAT_CLIENT_SECRET"),
-    }
-
 
 def is_configured():
-    creds = get_credentials()
+    creds = _get_credentials()
     return bool(creds["client_id"] and creds["client_secret"])
+
+
+def _get_credentials():
+    return {
+        "client_id": os.environ.get("RATE_DATA_CLIENT_ID"),
+        "client_secret": os.environ.get("RATE_DATA_CLIENT_SECRET"),
+    }
 
 
 def get_spot_rates(origin_city, origin_state, dest_city, dest_state, equipment="V"):
@@ -43,14 +30,6 @@ def get_spot_rates(origin_city, origin_state, dest_city, dest_state, equipment="
 
     Equipment codes: V=Van, R=Reefer, F=Flatbed
     Returns: low/avg/high RPM, sample size, age of data
-
-    When live: POST to /rates/spot with:
-    {
-        "origin": {"city": origin_city, "state": origin_state},
-        "destination": {"city": dest_city, "state": dest_state},
-        "equipmentType": equipment,
-        "period": "CURRENT"
-    }
     """
     if is_configured():
         return _fetch_live_spot(origin_city, origin_state, dest_city, dest_state, equipment)
@@ -61,8 +40,6 @@ def get_spot_rates(origin_city, origin_state, dest_city, dest_state, equipment="
 def get_contract_rates(origin_city, origin_state, dest_city, dest_state, equipment="V"):
     """
     Fetch contract rate averages.
-
-    When live: POST to /rates/contract with same payload structure.
     Contract rates are typically 5-15% below spot.
     """
     if is_configured():
@@ -71,7 +48,7 @@ def get_contract_rates(origin_city, origin_state, dest_city, dest_state, equipme
     spot = _stub_spot(origin_city, origin_state, dest_city, dest_state, equipment)
     discount = 0.92
     return {
-        "source": "DAT Contract (stub)",
+        "source": "Contract Rate (sample data)",
         "live": False,
         "avg_rpm": round(spot["avg_rpm"] * discount, 2),
         "low_rpm": round(spot["low_rpm"] * discount, 2),
@@ -84,8 +61,6 @@ def get_contract_rates(origin_city, origin_state, dest_city, dest_state, equipme
 def get_lane_history(origin_city, origin_state, dest_city, dest_state, equipment="V", weeks=13):
     """
     Fetch weekly rate history for a lane.
-
-    When live: GET /rates/history with lane and period params.
     Returns array of {week, avg_rpm, volume} records.
     """
     if is_configured():
@@ -104,14 +79,12 @@ def get_lane_history(origin_city, origin_state, dest_city, dest_state, equipment
             "volume": 200 + (hash(f"{dest_city}{i}") % 400),
         })
     history[-1]["avg_rpm"] = base
-    return {"source": "DAT History (stub)", "live": False, "history": history}
+    return {"source": "Rate History (sample data)", "live": False, "history": history}
 
 
 def get_capacity(origin_city, origin_state, dest_city, dest_state, equipment="V"):
     """
     Get truck-to-load ratio (capacity indicator).
-
-    When live: GET /capacity with lane params.
     Ratio > 4 = loose, 2-4 = balanced, < 2 = tight
     """
     if is_configured():
@@ -127,7 +100,7 @@ def get_capacity(origin_city, origin_state, dest_city, dest_state, equipment="V"
         market = "tight"
 
     return {
-        "source": "DAT Capacity (stub)",
+        "source": "Capacity (sample data)",
         "live": False,
         "truck_to_load_ratio": round(ratio, 1),
         "market": market,
@@ -142,7 +115,7 @@ def _stub_spot(origin_city, origin_state, dest_city, dest_state, equipment):
     eq_mult = {"V": 1.0, "R": 1.35, "F": 1.15}.get(equipment, 1.0)
     avg = round(base * eq_mult, 2)
     return {
-        "source": "DAT Spot (stub — set DAT_CLIENT_ID and DAT_CLIENT_SECRET for live data)",
+        "source": "Spot Rate (sample data)",
         "live": False,
         "avg_rpm": avg,
         "low_rpm": round(avg * 0.85, 2),
@@ -154,16 +127,16 @@ def _stub_spot(origin_city, origin_state, dest_city, dest_state, equipment):
 
 
 def _fetch_live_spot(origin_city, origin_state, dest_city, dest_state, equipment):
-    raise NotImplementedError("Wire up DAT API auth and POST to /rates/spot")
+    raise NotImplementedError("Configure paid rate data provider")
 
 
 def _fetch_live_contract(origin_city, origin_state, dest_city, dest_state, equipment):
-    raise NotImplementedError("Wire up DAT API auth and POST to /rates/contract")
+    raise NotImplementedError("Configure paid rate data provider")
 
 
 def _fetch_live_history(origin_city, origin_state, dest_city, dest_state, equipment, weeks):
-    raise NotImplementedError("Wire up DAT API auth and GET /rates/history")
+    raise NotImplementedError("Configure paid rate data provider")
 
 
 def _fetch_live_capacity(origin_city, origin_state, dest_city, dest_state, equipment):
-    raise NotImplementedError("Wire up DAT API auth and GET /capacity")
+    raise NotImplementedError("Configure paid rate data provider")

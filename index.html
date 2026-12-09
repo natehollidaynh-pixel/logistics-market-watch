@@ -523,7 +523,7 @@ body {
 }
 .chart-svg { width: 100%; height: auto; display: block; }
 
-/* Quote builder */
+/* Rate range output cards */
 .quote-card {
   background: var(--surface-raised);
   border: 1px solid var(--border);
@@ -939,48 +939,6 @@ body {
   font-family: var(--mono); font-size: 14px; font-weight: 700;
 }
 
-/* Trade Log */
-.td-log-table {
-  width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 6px;
-}
-.td-log-table th {
-  font-size: 8px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.3px; color: var(--text-tertiary); padding: 5px 6px;
-  text-align: right; border-bottom: 1px solid var(--border);
-}
-.td-log-table th:first-child { text-align: left; }
-.td-log-table td {
-  padding: 5px 6px; text-align: right; font-family: var(--mono);
-  font-size: 10px; border-bottom: 1px solid var(--border-subtle);
-}
-.td-log-table td:first-child { text-align: left; font-family: var(--sans); }
-.td-log-empty {
-  text-align: center; padding: 16px; color: var(--text-tertiary);
-  font-size: 11px;
-}
-.td-log-add {
-  display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap;
-}
-.td-log-add input {
-  flex: 1; min-width: 70px; font-size: 11px; padding: 5px 8px;
-  border-radius: var(--radius-sm); border: 1px solid var(--border);
-  background: var(--bg); color: var(--text); font-family: var(--mono);
-}
-.td-log-add input:focus { border-color: var(--accent); outline: none; }
-.td-log-add button {
-  font-size: 10px; padding: 5px 10px; border-radius: var(--radius-sm);
-  border: none; background: var(--green); color: #fff; cursor: pointer;
-  font-weight: 600; white-space: nowrap;
-}
-.td-log-add button:hover { opacity: 0.9; }
-.td-equity-curve {
-  height: 60px; margin-top: 8px; display: flex; align-items: flex-end;
-  gap: 1px; padding: 0 2px;
-}
-.td-equity-bar {
-  flex: 1; min-width: 3px; border-radius: 1px 1px 0 0;
-  transition: height 0.2s;
-}
 .calc-card h4 {
   display: flex; align-items: center; gap: 6px;
 }
@@ -1811,11 +1769,11 @@ body {
 
           <!-- Core Inputs -->
           <div class="calc-row">
-            <label>Shipper rate:</label>
-            <input type="number" id="ec-shipper" value="3500" step="50" oninput="calcTradingDesk()">
+            <label>Customer rate (revenue):</label>
+            <input type="number" id="ec-shipper" value="3000" step="50" oninput="calcTradingDesk()">
           </div>
           <div class="calc-row">
-            <label>Carrier cost:</label>
+            <label>Carrier pay (cost):</label>
             <input type="number" id="ec-carrier" value="2800" step="50" oninput="calcTradingDesk()">
           </div>
           <div class="calc-row">
@@ -1857,30 +1815,6 @@ body {
             <div id="ec-projection"></div>
           </div>
 
-          <!-- Trade Log -->
-          <div class="td-section">
-            <div class="td-section-title">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M1 4h10" stroke="currentColor" stroke-width="1.2"/></svg>
-              Trade Log — P&amp;L Journal
-            </div>
-            <div class="td-log-add">
-              <input type="text" id="tl-lane" placeholder="Lane (CHI→DAL)" style="min-width:90px;">
-              <input type="number" id="tl-shipper" placeholder="Shipper $">
-              <input type="number" id="tl-carrier" placeholder="Carrier $">
-              <button onclick="logTrade()">Log Trade</button>
-            </div>
-            <div id="td-log-body"></div>
-          </div>
-
-          <!-- Account Stats -->
-          <div class="td-section">
-            <div class="td-section-title">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/><path d="M6 3v3l2.5 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-              Account Performance
-            </div>
-            <div id="td-account-stats"></div>
-            <div class="td-equity-curve" id="td-equity-curve"></div>
-          </div>
         </div>
       </div>
       <!-- Market Update Tab -->
@@ -2028,35 +1962,35 @@ const GLOSSARY = {
     base: 'Premium tier — only 10% of loads move at or above this rate. Indicates desperation freight, peak season, or highly specialized requirements. Avoid unless capacity is critically tight.',
     context: d => d ? `At $${d.rate_distribution?.p90 || d.p90}/mi, you are paying top-of-market. ${(d.capacity?.market || d.capacity) === 'tight' ? 'Given tight capacity, this may be necessary for guaranteed coverage.' : 'Current market doesn\'t warrant this — negotiate down.'}` : null,
   },
-  dat_spot: {
+  spot_rate: {
     title: 'Spot Rate (Sample Data)',
     base: 'Spot rates reflect what carriers are charging right now on the open market — typically higher than contract rates. These are sample estimates from public averages.',
     context: d => {
-      const ds = d?.sources?.dat_spot;
+      const ds = d?.sources?.spot_rate;
       return ds ? `Sample spot: $${ds.avg_rpm}/mi (range $${ds.low_rpm}–$${ds.high_rpm}) from ${ds.sample_size} loads.` : null;
     },
   },
-  dat_contract: {
+  contract_rate: {
     title: 'Contract Rate (Sample Data)',
     base: 'Average rates from committed freight agreements, typically negotiated quarterly or annually. Contract rates are 5–15% below spot because they guarantee volume to carriers in exchange for lower pricing.',
     context: d => {
-      const dc = d?.sources?.dat_contract;
-      return dc ? `Contract avg: $${dc.avg_rpm}/mi — ${((1 - dc.avg_rpm / (d.sources?.dat_spot?.avg_rpm || dc.avg_rpm)) * 100).toFixed(0)}% below spot. ${dc.sample_size} loads sampled.` : null;
+      const dc = d?.sources?.contract_rate;
+      return dc ? `Contract avg: $${dc.avg_rpm}/mi — ${((1 - dc.avg_rpm / (d.sources?.spot_rate?.avg_rpm || dc.avg_rpm)) * 100).toFixed(0)}% below spot. ${dc.sample_size} loads sampled.` : null;
     },
   },
-  truckstop: {
+  market_avg: {
     title: 'Market Average (Sample Data)',
     base: 'Aggregated rate data from public market sources. Provides rate trends and load volume data for a fuller picture of market conditions.',
     context: d => {
-      const ts = d?.sources?.truckstop;
+      const ts = d?.sources?.market_avg;
       return ts ? `Market avg: $${ts.avg_rate_per_mile}/mi. 7-day trend: ${ts.rate_trend_7d > 0 ? '+' : ''}${ts.rate_trend_7d}%, 30-day: ${ts.rate_trend_30d > 0 ? '+' : ''}${ts.rate_trend_30d}%.` : null;
     },
   },
-  greenscreens: {
+  rate_prediction: {
     title: 'Rate Prediction (Sample Data)',
     base: 'A predicted rate based on current market signals, seasonality, and lane characteristics. Unlike lookback averages, this model estimates what the rate should be right now.',
     context: d => {
-      const gs = d?.sources?.greenscreens;
+      const gs = d?.sources?.rate_prediction;
       return gs ? `Predicted: $${gs.predicted_rpm}/mi with ${(gs.confidence * 100).toFixed(0)}% confidence. Win probability at this rate: ${(gs.win_probability * 100).toFixed(0)}%.` : null;
     },
   },
@@ -2111,7 +2045,7 @@ const GLOSSARY = {
     title: 'Win Probability',
     base: 'An estimate of your likelihood of winning the load at the quoted rate. Considers the competitive landscape, lane-specific pricing patterns, and current market conditions.',
     context: d => {
-      const gs = d?.sources?.greenscreens;
+      const gs = d?.sources?.rate_prediction;
       if (!gs) return null;
       const wp = gs.win_probability;
       if (wp > 0.7) return `${(wp * 100).toFixed(0)}% — strong chance. Your rate is competitive for this lane.`;
@@ -2291,21 +2225,21 @@ async function runResearch() {
         `DOE avg: <code>$${fuel.current_price_per_gallon}/gal</code> — FSC: <code>$${fuel.fsc_per_mile}/mi</code>`);
       await delay(300);
 
-      const ds = apiData.sources.dat_spot;
+      const ds = apiData.sources.spot_rate;
       addStep(feed, 'searching', 'Querying spot rates', `<span class="badge tight">SAMPLE</span> Sample data`);
       await delay(500);
       addStep(feed, 'found', `Spot rate: $${ds.avg_rpm}/mi`,
         `Range: <code>$${ds.low_rpm}</code> – <code>$${ds.high_rpm}/mi</code> · ${ds.sample_size} loads sampled`);
       await delay(300);
 
-      const ts = apiData.sources.truckstop;
+      const ts = apiData.sources.market_avg;
       addStep(feed, 'searching', 'Querying market averages', `<span class="badge tight">SAMPLE</span> Sample data`);
       await delay(400);
       addStep(feed, 'found', `Market avg: $${ts.avg_rate_per_mile}/mi`,
         `7d trend: ${ts.rate_trend_7d > 0 ? '+' : ''}${ts.rate_trend_7d}% · 30d trend: ${ts.rate_trend_30d > 0 ? '+' : ''}${ts.rate_trend_30d}%`);
       await delay(300);
 
-      const gs = apiData.sources.greenscreens;
+      const gs = apiData.sources.rate_prediction;
       addStep(feed, 'searching', 'Getting rate prediction', `<span class="badge tight">SAMPLE</span> Sample data`);
       await delay(500);
       addStep(feed, 'found', `Predicted: $${gs.predicted_rpm}/mi`,
@@ -2413,10 +2347,10 @@ function renderMarketDataFromAPI(origin, dest, equip, api) {
   const cap = api.capacity;
   const dist = api.rate_distribution;
   const fuel = api.fuel;
-  const ds = api.sources.dat_spot;
-  const dc = api.sources.dat_contract;
-  const ts = api.sources.truckstop;
-  const gs = api.sources.greenscreens;
+  const ds = api.sources.spot_rate;
+  const dc = api.sources.contract_rate;
+  const ts = api.sources.market_avg;
+  const gs = api.sources.rate_prediction;
   const miles = api.lane.miles;
   const eqLabel = api.lane.equipment;
   const trend = ts.rate_trend_30d || 0;
@@ -2503,10 +2437,10 @@ function renderMarketDataFromAPI(origin, dest, equip, api) {
     <table class="rate-table">
       <thead><tr><th>Source</th><th>Status</th><th>Avg RPM</th><th>Sample</th></tr></thead>
       <tbody>
-        <tr><td>Spot Rate ${infoBtn('dat_spot')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${ds.avg_rpm}</td><td>${ds.sample_size} loads</td></tr>
-        <tr><td>Contract Rate ${infoBtn('dat_contract')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${dc.avg_rpm}</td><td>${dc.sample_size} loads</td></tr>
-        <tr><td>Market Avg ${infoBtn('truckstop')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${ts.avg_rate_per_mile}</td><td>${ts.load_count} loads</td></tr>
-        <tr><td>Rate Prediction ${infoBtn('greenscreens')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${gs.predicted_rpm}</td><td>${(gs.confidence * 100).toFixed(0)}% conf</td></tr>
+        <tr><td>Spot Rate ${infoBtn('spot_rate')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${ds.avg_rpm}</td><td>${ds.sample_size} loads</td></tr>
+        <tr><td>Contract Rate ${infoBtn('contract_rate')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${dc.avg_rpm}</td><td>${dc.sample_size} loads</td></tr>
+        <tr><td>Market Avg ${infoBtn('market_avg')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${ts.avg_rate_per_mile}</td><td>${ts.load_count} loads</td></tr>
+        <tr><td>Rate Prediction ${infoBtn('rate_prediction')}</td><td><span class="badge tight">SAMPLE</span></td><td class="rate-val">$${gs.predicted_rpm}</td><td>${(gs.confidence * 100).toFixed(0)}% conf</td></tr>
       </tbody>
     </table>
   `;
@@ -2518,8 +2452,6 @@ function renderQuoteFromAPI(origin, dest, equip, api) {
   const cap = api.capacity;
   const miles = api.lane.miles;
   const eqLabel = api.lane.equipment;
-  const qid = 'LMW-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-
   const carrierCost = Math.round(miles * rec.carrier_target_rpm);
   const customerTotal = Math.round(miles * rec.customer_rpm);
   const grossMargin = customerTotal - carrierCost;
@@ -2539,7 +2471,7 @@ function renderQuoteFromAPI(origin, dest, equip, api) {
             &nbsp; ${miles} miles &nbsp;·&nbsp; ${transit}d transit
           </div>
         </div>
-        <div class="quote-id">${qid}</div>
+        <div style="font-size:10px;color:var(--text-tertiary);">Estimate from public data</div>
       </div>
       <div class="quote-breakdown">
         <div class="quote-line"><span class="ql-label">Linehaul (carrier) ${infoBtn('carrier_target')}</span><span class="ql-val">$${carrierCost.toLocaleString()}</span></div>
@@ -2554,10 +2486,7 @@ function renderQuoteFromAPI(origin, dest, equip, api) {
       <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;text-align:right;">
         $${rec.customer_rpm}/mi all-in · Strategy: ${rec.strategy}
       </div>
-      <div class="quote-actions">
-        <button class="btn btn-primary" onclick="alert('Quote ${qid} copied to clipboard.')">Copy Quote</button>
-        <button class="btn btn-outline" onclick="alert('Quote ${qid} exported as PDF.')">Export PDF</button>
-      </div>
+      <div style="font-size:10px;color:var(--text-tertiary);margin-top:8px;text-align:center;">Estimate from public data — not a quote</div>
     </div>
 
     <div class="section-title" style="margin-top:24px;">Margin Scenarios</div>
@@ -2592,8 +2521,8 @@ function renderInsightsFromAPI(origin, dest, equip, api) {
   const cap = api.capacity;
   const fuel = api.fuel;
   const r = api.rates;
-  const ts = api.sources.truckstop;
-  const gs = api.sources.greenscreens;
+  const ts = api.sources.market_avg;
+  const gs = api.sources.rate_prediction;
   const indices = api.market_indices;
   const trend = ts.rate_trend_30d || 0;
 
@@ -2695,7 +2624,6 @@ function renderMarketDataFromLocal(origin, dest, equip, data) {
 
 function renderQuoteFromLocal(origin, dest, equip, data) {
   const eqLabel = equip === 'reefer' ? 'Reefer' : equip === 'flatbed' ? 'Flatbed' : equip === 'ltl' ? 'LTL' : 'Dry Van';
-  const qid = 'LMW-' + Math.random().toString(36).substring(2, 8).toUpperCase();
   const margin = data.capacity === 'tight' ? 0.15 : data.capacity === 'balanced' ? 0.12 : 0.10;
   const targetRPM = +(data.totalRPM * (1 - margin * 0.3)).toFixed(2);
   const customerRPM = +(data.totalRPM * (1 + margin)).toFixed(2);
@@ -2709,7 +2637,7 @@ function renderQuoteFromLocal(origin, dest, equip, data) {
   document.getElementById('quote-data').style.display = 'block';
   document.getElementById('quote-data').innerHTML = `
     <div class="quote-card">
-      <div class="quote-header"><div><h3>${origin} → ${dest}</h3><div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;"><span class="badge ${equip === 'reefer' ? 'reefer' : equip === 'flatbed' ? 'flatbed' : 'dry-van'}">${eqLabel}</span> &nbsp; ${data.miles} mi · ${data.avgTransit}d</div></div><div class="quote-id">${qid}</div></div>
+      <div class="quote-header"><div><h3>${origin} → ${dest}</h3><div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;"><span class="badge ${equip === 'reefer' ? 'reefer' : equip === 'flatbed' ? 'flatbed' : 'dry-van'}">${eqLabel}</span> &nbsp; ${data.miles} mi · ${data.avgTransit}d</div></div><div style="font-size:10px;color:var(--text-tertiary);">Estimate from public data</div></div>
       <div class="quote-breakdown">
         <div class="quote-line"><span class="ql-label">Linehaul (carrier) ${infoBtn('carrier_target')}</span><span class="ql-val">$${carrierCost.toLocaleString()}</span></div>
         <div class="quote-line"><span class="ql-label">Fuel surcharge ${infoBtn('fuel_surcharge')}</span><span class="ql-val">$${data.fuelTotal.toLocaleString()}</span></div>
@@ -2718,9 +2646,7 @@ function renderQuoteFromLocal(origin, dest, equip, data) {
       </div>
       <div class="quote-total"><span class="qt-label">Customer Quote ${infoBtn('customer_quote')}</span><span class="qt-val">$${customerTotal.toLocaleString()}</span></div>
       <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;text-align:right;">$${customerRPM}/mi all-in</div>
-      <div class="quote-actions">
-        <button class="btn btn-primary" onclick="alert('Quote ${qid} copied to clipboard.')">Copy Quote</button>
-      </div>
+      <div style="font-size:10px;color:var(--text-tertiary);margin-top:8px;text-align:center;">Estimate from public data — not a quote</div>
     </div>
   `;
 }
@@ -3060,14 +2986,7 @@ calcDeadhead();
 calcQuickPay();
 calcTradingDesk();
 
-// --- Trading Desk Engine ---
-const TL_KEY = 'lmw_trade_log';
-
-function getTradeLog() {
-  try { return JSON.parse(localStorage.getItem(TL_KEY)) || []; }
-  catch { return []; }
-}
-function saveTradeLog(log) { localStorage.setItem(TL_KEY, JSON.stringify(log)); }
+// --- Margin Calculator Engine ---
 
 function calcTradingDesk() {
   const shipperPays = parseFloat(document.getElementById('ec-shipper').value) || 0;
@@ -3092,7 +3011,7 @@ function calcTradingDesk() {
       <span class="td-signal ${signal}">${signalLabel}</span>
     </div>
     <div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">
-      Shipper RPM: $${shipperRPM}/mi · Margin/mi: $${marginRPM}/mi · Break-even carrier: $${shipperPays.toLocaleString()}
+      Revenue/mi: $${shipperRPM}/mi · Margin/mi: $${marginRPM}/mi · Break-even carrier: $${shipperPays.toLocaleString()}
     </div>
   `;
 
@@ -3112,8 +3031,6 @@ function calcTradingDesk() {
     </div>
   `;
 
-  renderTradeLog();
-  renderAccountStats();
 }
 
 function renderScenarioMatrix(shipperPays, miles, commPct) {
@@ -3182,9 +3099,6 @@ function renderBreakEven(shipperPays, carrierCost, miles, commPct) {
   const carrierPct = Math.min((carrierCost / barMax) * 100, 100);
   const bePct = Math.min((shipperPays / barMax) * 100, 100);
 
-  const log = getTradeLog();
-  const totalEarnings = log.reduce((s, t) => s + t.commission, 0);
-
   let html = `
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
       <div style="flex:1;min-width:110px;">
@@ -3209,97 +3123,7 @@ function renderBreakEven(shipperPays, carrierCost, miles, commPct) {
       <div class="td-be-marker" style="left:${bePct}%;background:var(--red);"><div class="td-be-label" style="color:var(--red);">BE $${shipperPays.toLocaleString()}</div></div>
     </div>`;
 
-  if (totalEarnings > 0) {
-    const loadsAtZero = cushion > 0 ? Math.floor(totalEarnings / (cushion * (commPct / 100) || 1)) : 0;
-    html += `<div style="margin-top:10px;padding:8px;background:var(--bg);border-radius:var(--radius-sm);font-size:11px;">
-      <strong>Drawdown Tolerance:</strong> $<strong style="color:var(--green);">${totalEarnings.toFixed(0)}</strong> earned total.
-      You can eat <strong>${loadsAtZero}</strong> loads at zero margin to win a relationship before going negative.
-    </div>`;
-  }
   body.innerHTML = html;
-}
-
-function logTrade() {
-  const laneInput = document.getElementById('tl-lane');
-  const shipperInput = document.getElementById('tl-shipper');
-  const carrierInput = document.getElementById('tl-carrier');
-  const commPct = parseFloat(document.getElementById('ec-commission').value) || 25;
-
-  const lane = laneInput.value.trim() || 'Unknown';
-  const shipper = parseFloat(shipperInput.value);
-  const carrier = parseFloat(carrierInput.value);
-  if (isNaN(shipper) || isNaN(carrier)) return;
-
-  const margin = shipper - carrier;
-  const log = getTradeLog();
-  log.unshift({
-    id: Date.now(), date: new Date().toISOString(), lane, shipper, carrier,
-    margin, marginPct: shipper > 0 ? +((margin / shipper) * 100).toFixed(1) : 0,
-    commission: margin * (commPct / 100),
-  });
-  saveTradeLog(log);
-  laneInput.value = ''; shipperInput.value = ''; carrierInput.value = '';
-  calcTradingDesk();
-}
-
-function deleteTrade(id) {
-  saveTradeLog(getTradeLog().filter(t => t.id !== id));
-  calcTradingDesk();
-}
-
-function renderTradeLog() {
-  const body = document.getElementById('td-log-body');
-  const log = getTradeLog();
-  if (!log.length) { body.innerHTML = '<div class="td-log-empty">No trades logged. Record your first load above.</div>'; return; }
-
-  let html = `<table class="td-log-table"><tr><th>Date</th><th>Lane</th><th>Shipper</th><th>Carrier</th><th>Margin</th><th>My Cut</th><th></th></tr>`;
-  log.slice(0, 20).forEach(t => {
-    const d = new Date(t.date);
-    const color = t.margin >= 0 ? 'var(--green)' : 'var(--red)';
-    html += `<tr><td>${d.getMonth()+1}/${d.getDate()}</td><td>${t.lane}</td><td>$${t.shipper.toLocaleString()}</td>
-      <td>$${t.carrier.toLocaleString()}</td><td style="color:${color}">$${t.margin.toLocaleString()} (${t.marginPct}%)</td>
-      <td style="color:${color}"><strong>$${t.commission.toFixed(0)}</strong></td>
-      <td><button class="wl-carrier-remove" onclick="deleteTrade(${t.id})" title="Delete">&#10005;</button></td></tr>`;
-  });
-  html += '</table>';
-  if (log.length > 20) html += `<div style="font-size:9px;color:var(--text-tertiary);margin-top:4px;">Showing 20 of ${log.length}</div>`;
-  body.innerHTML = html;
-}
-
-function renderAccountStats() {
-  const statsEl = document.getElementById('td-account-stats');
-  const curveEl = document.getElementById('td-equity-curve');
-  const log = getTradeLog();
-  if (!log.length) { statsEl.innerHTML = ''; curveEl.innerHTML = ''; return; }
-
-  const n = log.length;
-  const wins = log.filter(t => t.margin > 0).length;
-  const winRate = ((wins / n) * 100).toFixed(0);
-  const totalComm = log.reduce((s, t) => s + t.commission, 0);
-  const totalRev = log.reduce((s, t) => s + t.shipper, 0);
-  const avgMarg = (log.reduce((s, t) => s + t.marginPct, 0) / n).toFixed(1);
-  const best = log.reduce((b, t) => t.commission > b.commission ? t : b, log[0]);
-  const worst = log.reduce((w, t) => t.commission < w.commission ? t : w, log[0]);
-  const avgComm = totalComm / n;
-
-  statsEl.innerHTML = `<div class="td-stats-row">
-    <div class="td-stat"><div class="tds-label">Total P&L</div><div class="tds-value" style="color:${totalComm >= 0 ? 'var(--green)' : 'var(--red)'};">$${totalComm.toFixed(0)}</div></div>
-    <div class="td-stat"><div class="tds-label">Trades</div><div class="tds-value">${n}</div></div>
-    <div class="td-stat"><div class="tds-label">Win Rate</div><div class="tds-value" style="color:${winRate >= 70 ? 'var(--green)' : winRate >= 50 ? 'var(--yellow)' : 'var(--red)'};">${winRate}%</div></div>
-    <div class="td-stat"><div class="tds-label">Avg Margin</div><div class="tds-value">${avgMarg}%</div></div>
-    <div class="td-stat"><div class="tds-label">Avg/Load</div><div class="tds-value">$${avgComm.toFixed(0)}</div></div>
-    <div class="td-stat"><div class="tds-label">Best</div><div class="tds-value" style="color:var(--green);">$${best.commission.toFixed(0)}</div></div>
-    <div class="td-stat"><div class="tds-label">Worst</div><div class="tds-value" style="color:${worst.commission >= 0 ? 'var(--text)' : 'var(--red)'};">$${worst.commission.toFixed(0)}</div></div>
-    <div class="td-stat"><div class="tds-label">Volume</div><div class="tds-value">$${(totalRev/1000).toFixed(0)}K</div></div>
-  </div>`;
-
-  const reversed = [...log].reverse();
-  let running = 0;
-  const cum = reversed.map(t => { running += t.commission; return running; });
-  const mx = Math.max(...cum.map(Math.abs), 1);
-  curveEl.innerHTML = cum.map((v, i) =>
-    `<div class="td-equity-bar" style="height:${Math.max(Math.abs(v)/mx*55,2)}px;background:${v>=0?'var(--green)':'var(--red)'};opacity:${0.5+(i/cum.length)*0.5};"></div>`
-  ).join('');
 }
 
 function calcEarnings() { calcTradingDesk(); }
@@ -3313,6 +3137,9 @@ if (serverAvailable) {
     }
   }).catch(() => {});
 }
+
+// --- Data migration: clear prohibited localStorage keys ---
+['lmw_trade_log'].forEach(k => localStorage.removeItem(k));
 
 // --- Watchlist System ---
 const WL_KEY = 'lmw_watchlist';
@@ -3375,20 +3202,8 @@ function pinLane() {
     origin,
     destination: dest,
     equipment: equip,
-    rpm: d.rates?.all_in_rpm || d.totalRPM,
-    trend: d.sources?.truckstop?.rate_trend_30d || d.trend || 0,
     capacity: d.capacity?.market || d.capacity,
     miles: d.lane?.miles || d.miles,
-    fsc: d.fuel?.fsc_per_mile || d.fuelSurcharge,
-    linehaul: d.rates?.total_linehaul || d.linehaul,
-    allIn: d.rates?.total_all_in || d.allIn,
-    p10: d.rate_distribution?.p10 || d.p10,
-    p25: d.rate_distribution?.p25 || d.p25,
-    p50: d.rate_distribution?.p50 || d.p50,
-    p75: d.rate_distribution?.p75 || d.p75,
-    p90: d.rate_distribution?.p90 || d.p90,
-    fuelPrice: d.fuel?.current_price_per_gallon || 0,
-    liveSourceCount: d.live_sources || 0,
     pinnedAt: new Date().toISOString(),
     lastUpdated: new Date().toISOString(),
   };
@@ -3438,20 +3253,8 @@ async function refreshWatchlistLane(id) {
     if (!r.ok) return;
     const d = await r.json();
 
-    entry.rpm = d.rates.all_in_rpm;
-    entry.trend = d.sources.truckstop.rate_trend_30d || 0;
     entry.capacity = d.capacity.market;
     entry.miles = d.lane.miles;
-    entry.fsc = d.fuel.fsc_per_mile;
-    entry.linehaul = d.rates.total_linehaul;
-    entry.allIn = d.rates.total_all_in;
-    entry.p10 = d.rate_distribution.p10;
-    entry.p25 = d.rate_distribution.p25;
-    entry.p50 = d.rate_distribution.p50;
-    entry.p75 = d.rate_distribution.p75;
-    entry.p90 = d.rate_distribution.p90;
-    entry.fuelPrice = d.fuel.current_price_per_gallon;
-    entry.liveSourceCount = d.live_sources || 0;
     entry.lastUpdated = new Date().toISOString();
 
     saveWatchlist(list);
@@ -3499,10 +3302,8 @@ function renderWatchlist() {
   list.forEach(entry => {
     const oCode = cityCode(entry.origin);
     const dCode = cityCode(entry.destination);
-    const trendDir = entry.trend > 0 ? 'up' : entry.trend < 0 ? 'down' : 'flat';
-    const trendArrow = entry.trend > 0 ? '&#9650;' : entry.trend < 0 ? '&#9660;' : '&#8212;';
     const capColor = entry.capacity === 'tight' ? 'tight' : entry.capacity === 'loose' ? 'balanced' : 'loose';
-    const capLabel = entry.capacity.charAt(0).toUpperCase() + entry.capacity.slice(1);
+    const capLabel = (entry.capacity || 'unknown').charAt(0).toUpperCase() + (entry.capacity || 'unknown').slice(1);
     const updated = new Date(entry.lastUpdated);
     const timeAgo = getTimeAgo(updated);
 
@@ -3511,35 +3312,14 @@ function renderWatchlist() {
         <div class="wl-ticker-row" onclick="toggleWatchlistDetail('${entry.id}')">
           <div class="wl-symbol">${oCode}<span class="wl-arrow">&#8594;</span>${dCode}${(entry.carriers && entry.carriers.length) ? `<span class="wl-carrier-count">${entry.carriers.length}</span>` : ''}</div>
           ${equipBadge(entry.equipment)}
-          <div class="wl-price">$${entry.rpm}</div>
-          <div class="wl-change ${trendDir}">${trendArrow} ${Math.abs(entry.trend)}%</div>
           <div class="wl-cap"><span class="badge ${capColor}">${capLabel}</span></div>
-          <div class="wl-meta">${timeAgo}</div>
+          <div class="wl-meta">${entry.miles || '—'} mi · ${timeAgo}</div>
           <div class="wl-actions" onclick="event.stopPropagation()">
-            <button title="Refresh data" onclick="refreshWatchlistLane('${entry.id}')">&#8635;</button>
             <button title="Full research" onclick="loadLaneFromWatchlist('${entry.id}')">&#8599;</button>
             <button class="wl-remove" title="Remove" onclick="unpinLane('${entry.id}')">&#10005;</button>
           </div>
         </div>
         <div class="wl-detail" id="wl-detail-${entry.id}">
-          <div class="wl-detail-grid">
-            <div class="wl-detail-item"><div class="wdi-label">Miles</div><div class="wdi-value">${entry.miles}</div></div>
-            <div class="wl-detail-item"><div class="wdi-label">All-In Total</div><div class="wdi-value">$${(entry.allIn || 0).toLocaleString()}</div></div>
-            <div class="wl-detail-item"><div class="wdi-label">Linehaul</div><div class="wdi-value">$${(entry.linehaul || 0).toLocaleString()}</div></div>
-            <div class="wl-detail-item"><div class="wdi-label">FSC/mi</div><div class="wdi-value">$${entry.fsc || '—'}</div></div>
-            <div class="wl-detail-item"><div class="wdi-label">Diesel</div><div class="wdi-value">$${entry.fuelPrice ? entry.fuelPrice.toFixed(2) : '—'}/g</div></div>
-            <div class="wl-detail-item"><div class="wdi-label">Sources</div><div class="wdi-value">${entry.liveSourceCount}/6</div></div>
-          </div>
-          <div style="margin-top:10px;">
-            <div style="font-size:10px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:6px;">Rate Distribution</div>
-            <div style="display:flex;gap:4px;align-items:flex-end;height:40px;">
-              ${renderMiniBar(entry, 'p10', 'P10')}
-              ${renderMiniBar(entry, 'p25', 'P25')}
-              ${renderMiniBar(entry, 'p50', 'P50')}
-              ${renderMiniBar(entry, 'p75', 'P75')}
-              ${renderMiniBar(entry, 'p90', 'P90')}
-            </div>
-          </div>
           <div class="wl-carriers">
             <div class="wl-carriers-header">
               <span class="wl-carriers-title">Assigned Carriers${entry.carriers && entry.carriers.length ? ` (${entry.carriers.length})` : ''}</span>
