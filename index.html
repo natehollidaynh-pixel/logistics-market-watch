@@ -1841,11 +1841,14 @@ body {
           <!-- Weekly Entry -->
           <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:16px;">
             <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;">Log This Week</div>
-            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px;">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
               <div class="input-group"><label style="font-size:10px;">Week of</label><input type="date" id="ms-week" style="font-size:11px;"></div>
               <div class="input-group"><label style="font-size:10px;">Calls</label><input type="number" id="ms-calls" min="0" placeholder="0" style="font-size:12px;"></div>
               <div class="input-group"><label style="font-size:10px;">Quotes</label><input type="number" id="ms-quotes" min="0" placeholder="0" style="font-size:12px;"></div>
-              <div class="input-group"><label style="font-size:10px;">Loads</label><input type="number" id="ms-loads" min="0" placeholder="0" style="font-size:12px;"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
+              <div class="input-group"><label style="font-size:10px;">Loads Closed</label><input type="number" id="ms-loads" min="0" placeholder="0" style="font-size:12px;"></div>
+              <div class="input-group"><label style="font-size:10px;">Gross Margin $</label><input type="number" id="ms-margin" min="0" step="1" placeholder="0" style="font-size:12px;"></div>
               <div class="input-group"><label style="font-size:10px;">Commission $</label><input type="number" id="ms-commission" min="0" step="0.01" placeholder="0" style="font-size:12px;"></div>
             </div>
             <button class="btn btn-primary" onclick="addStatEntry()" style="width:100%;font-size:12px;">Save Week</button>
@@ -1861,6 +1864,9 @@ body {
             </div>
             <div class="dw-chart" id="stats-chart" style="height:260px;"></div>
           </div>
+
+          <!-- Blotter Summary -->
+          <div id="stats-blotter" style="margin-top:16px;"></div>
 
           <!-- Stats History Table -->
           <div id="stats-history" style="margin-top:16px;"></div>
@@ -3867,17 +3873,19 @@ function addStatEntry() {
   const calls = parseInt(document.getElementById('ms-calls').value) || 0;
   const quotes = parseInt(document.getElementById('ms-quotes').value) || 0;
   const loads = parseInt(document.getElementById('ms-loads').value) || 0;
+  const margin = parseFloat(document.getElementById('ms-margin').value) || 0;
   const commission = parseFloat(document.getElementById('ms-commission').value) || 0;
   if (!week) return alert('Select a week.');
   const stats = getStats();
   const existing = stats.findIndex(s => s.week === week);
-  const entry = { week, calls, quotes, loads, commission, created: new Date().toISOString() };
+  const entry = { week, calls, quotes, loads, margin, commission, created: new Date().toISOString() };
   if (existing >= 0) stats[existing] = entry; else stats.push(entry);
   stats.sort((a, b) => a.week.localeCompare(b.week));
   saveStats(stats);
   document.getElementById('ms-calls').value = '';
   document.getElementById('ms-quotes').value = '';
   document.getElementById('ms-loads').value = '';
+  document.getElementById('ms-margin').value = '';
   document.getElementById('ms-commission').value = '';
   renderStats();
 }
@@ -3908,13 +3916,50 @@ function renderStatsHistory() {
   const el = document.getElementById('stats-history');
   if (!stats.length) { el.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text-tertiary);font-size:12px;">No stats yet. Log your first week above.</div>'; return; }
   el.innerHTML = `<table class="rate-table" style="font-size:11px;">
-    <thead><tr><th>Week</th><th>Calls</th><th>Quotes</th><th>Loads</th><th>Commission</th><th>Conv %</th><th></th></tr></thead>
+    <thead><tr><th>Week</th><th>Calls</th><th>Quotes</th><th>Loads</th><th>Margin</th><th>Commission</th><th>Close %</th><th></th></tr></thead>
     <tbody>${stats.slice().reverse().slice(0, 12).map(s => {
-      const conv = s.calls ? (s.quotes / s.calls * 100).toFixed(0) + '%' : '—';
+      const closeRate = s.quotes ? (s.loads / s.quotes * 100).toFixed(0) + '%' : '—';
       return `<tr><td>${s.week}</td><td>${s.calls}</td><td>${s.quotes}</td><td>${s.loads}</td>
-        <td>$${s.commission.toLocaleString()}</td><td>${conv}</td>
+        <td>$${(s.margin || 0).toLocaleString()}</td><td>$${s.commission.toLocaleString()}</td><td>${closeRate}</td>
         <td><button onclick="deleteStatEntry('${s.week}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;">×</button></td></tr>`;
     }).join('')}</tbody></table>`;
+}
+
+function renderBlotter() {
+  const stats = getStats();
+  const el = document.getElementById('stats-blotter');
+  if (!stats.length) { el.innerHTML = ''; return; }
+
+  const now = new Date();
+  const weekAgo = new Date(now); weekAgo.setDate(weekAgo.getDate() - 7);
+  const monthAgo = new Date(now); monthAgo.setMonth(monthAgo.getMonth() - 1);
+  const yearStart = now.getFullYear() + '-01-01';
+
+  const thisWeek = stats.filter(s => new Date(s.week) >= weekAgo);
+  const thisMonth = stats.filter(s => new Date(s.week) >= monthAgo);
+  const ytd = stats.filter(s => s.week >= yearStart);
+
+  function sum(arr, key) { return arr.reduce((s, e) => s + (e[key] || 0), 0); }
+  function row(label, arr) {
+    const loads = sum(arr, 'loads');
+    const quotes = sum(arr, 'quotes');
+    const margin = sum(arr, 'margin');
+    const comm = sum(arr, 'commission');
+    const closeRate = quotes ? (loads / quotes * 100).toFixed(0) + '%' : '—';
+    const avgMargin = loads ? '$' + Math.round(margin / loads).toLocaleString() : '—';
+    return `<tr><td style="font-weight:600;">${label}</td><td>${sum(arr, 'calls')}</td><td>${quotes}</td><td>${loads}</td><td>${closeRate}</td><td>${avgMargin}</td><td style="color:var(--green);">$${comm.toLocaleString()}</td></tr>`;
+  }
+
+  el.innerHTML = `
+    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;color:var(--text-tertiary);">Blotter Summary</div>
+    <table class="rate-table" style="font-size:11px;">
+      <thead><tr><th>Period</th><th>Calls</th><th>Quotes</th><th>Loads</th><th>Close %</th><th>Avg Margin/Load</th><th>Commission</th></tr></thead>
+      <tbody>
+        ${row('This Week', thisWeek)}
+        ${row('This Month', thisMonth)}
+        ${row('YTD', ytd)}
+      </tbody>
+    </table>`;
 }
 
 function setStatsRange(range) {
@@ -3953,6 +3998,7 @@ function updateStatsChart() {
 
 function renderStats() {
   renderStatsTiles();
+  renderBlotter();
   renderStatsHistory();
   updateStatsChart();
 }
@@ -3960,6 +4006,7 @@ function renderStats() {
 function initMyStats() {
   document.getElementById('ms-week').value = new Date().toISOString().slice(0, 10);
   renderStatsTiles();
+  renderBlotter();
   renderStatsHistory();
   setTimeout(initStatsChart, 300);
 }
