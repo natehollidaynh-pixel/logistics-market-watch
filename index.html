@@ -3748,62 +3748,57 @@ const BRIEF_KEY = 'lmw_briefs';
 function getBriefs() { return JSON.parse(localStorage.getItem(BRIEF_KEY) || '[]'); }
 function saveBriefs(b) { localStorage.setItem(BRIEF_KEY, JSON.stringify(b)); }
 
-function generateBrief() {
+async function generateBrief() {
   const btn = document.getElementById('brief-gen-btn');
   btn.textContent = 'Generating...';
   btn.disabled = true;
   const regions = Array.from(document.getElementById('brief-regions').selectedOptions).map(o => o.value);
-  const equips = Array.from(document.getElementById('brief-equip').selectedOptions).map(o => o.value);
-  const diesel = DW_DATA.ho;
-  const wti = DW_DATA.wti;
+  const equipment = Array.from(document.getElementById('brief-equip').selectedOptions).map(o => o.value);
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  const regionNames = regions.map(r => r.charAt(0).toUpperCase() + r.slice(1));
-  const equipNames = equips.map(e => e.charAt(0).toUpperCase() + e.slice(1));
 
-  const briefHTML = `
-    <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:12px;">${today}</div>
-    <h3 style="margin:0 0 12px;">Good Morning — Market Brief</h3>
-    <div style="margin-bottom:16px;">
-      <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Fuel & Energy</div>
-      <div style="font-size:12px;line-height:1.6;">
-        ULSD futures at <strong>$${diesel.price.toFixed(4)}</strong> (${diesel.change >= 0 ? '+' : ''}${diesel.change.toFixed(4)} today).
-        WTI crude at <strong>$${wti.price.toFixed(2)}</strong> (${wti.change >= 0 ? '+' : ''}${wti.change.toFixed(2)}).
-        National retail diesel around <strong>$3.81/gal</strong> — fuel surcharges holding steady.
-      </div>
-    </div>
-    <div style="margin-bottom:16px;">
-      <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Capacity & Rates (${equipNames.join(', ')})</div>
-      <div style="font-size:12px;line-height:1.6;">
-        Van spot rates in the ${regionNames[0] || 'Southeast'} trending slightly lower week-over-week. Contract rates holding flat.
-        Load-to-truck ratios remain balanced — no major disruptions reported.
-        ${equips.includes('reefer') ? 'Reefer capacity tightening in produce corridors as winter shipping season continues.' : ''}
-      </div>
-    </div>
-    <div style="margin-bottom:16px;">
-      <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Talking Points for Calls</div>
-      <ul style="font-size:12px;line-height:1.8;padding-left:16px;margin:0;">
-        <li>"Diesel has been ${diesel.change >= 0 ? 'ticking up' : 'softening'} — good time to lock in fuel surcharge terms."</li>
-        <li>"We're seeing balanced capacity in ${regionNames[0] || 'your region'} — shippers have leverage to negotiate."</li>
-        <li>"Contract rates are holding — if you're on spot, now's a window to explore contract options."</li>
-        ${equips.includes('reefer') ? '<li>"Reefer lanes to Florida and California seeing seasonal tightness — plan loads 48+ hours out."</li>' : ''}
-      </ul>
-    </div>
-    <div style="font-size:10px;color:var(--text-tertiary);border-top:1px solid var(--border);padding-top:8px;">
-      Data from public sources (EIA, sample market data). Not investment advice. Personal study tool only.
-    </div>`;
+  const spreads = JSON.parse(localStorage.getItem('lmw_spread_entries') || '[]');
+  const latestSpread = spreads.length ? spreads[spreads.length - 1] : null;
 
-  setTimeout(() => {
+  try {
+    const resp = await fetch('/api/brief', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ regions, equipment, spread_entry: latestSpread }),
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error);
+
+    const sourceTag = data.live
+      ? '<span style="color:var(--green);font-size:10px;">AI-generated</span>'
+      : '<span style="color:var(--text-tertiary);font-size:10px;">Template</span>';
+
+    const briefHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="font-size:11px;color:var(--text-tertiary);">${today}</div>
+        ${sourceTag}
+      </div>
+      <h3 style="margin:0 0 12px;">Good Morning — Market Brief</h3>
+      <div style="font-size:12px;line-height:1.7;">${data.brief_html}</div>
+      <div style="font-size:10px;color:var(--text-tertiary);border-top:1px solid var(--border);padding-top:8px;margin-top:16px;">
+        Source: ${data.source}. Data from public sources only. Not investment advice. Personal study tool.
+      </div>`;
+
     document.getElementById('brief-body').innerHTML = briefHTML;
     document.getElementById('brief-body').style.display = 'block';
     document.getElementById('brief-empty').style.display = 'none';
-    btn.textContent = 'Generate Brief';
-    btn.disabled = false;
     const briefs = getBriefs();
     briefs.unshift({ date: new Date().toISOString(), html: briefHTML });
     if (briefs.length > 14) briefs.length = 14;
     saveBriefs(briefs);
     renderBriefArchive();
-  }, 800);
+  } catch (e) {
+    document.getElementById('brief-body').innerHTML = `<div style="color:var(--red);font-size:12px;">Brief generation failed: ${e.message}</div>`;
+    document.getElementById('brief-body').style.display = 'block';
+    document.getElementById('brief-empty').style.display = 'none';
+  } finally {
+    btn.textContent = 'Generate Brief';
+    btn.disabled = false;
+  }
 }
 
 function renderBriefArchive() {

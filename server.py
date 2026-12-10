@@ -36,6 +36,7 @@ if env_path.exists():
                     os.environ[key] = val
 
 from services import doe_fuel, spot_rates, market_rates, rate_prediction, market_indices, fmcsa, routes
+from services import weather, morning_brief
 
 PORT = int(os.environ.get("PORT", 8080))
 STATIC_DIR = Path(__file__).parent
@@ -74,6 +75,28 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
             if path == "/":
                 self.path = "/index.html"
             super().do_GET()
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+
+        if path == "/api/brief":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                body = json.loads(self.rfile.read(length)) if length else {}
+                result = self._generate_morning_brief(body)
+                self._json_response(200, result)
+            except Exception as e:
+                self._json_response(500, {"error": str(e)})
+        else:
+            self._json_response(404, {"error": "Not found"})
+
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
 
     def _handle_api(self, path, params):
         try:
@@ -328,11 +351,32 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
         ]
         return objections
 
+    def _generate_morning_brief(self, body):
+        regions = body.get("regions", ["southeast", "west"])
+        equipment = body.get("equipment", ["van"])
+        spread_entry = body.get("spread_entry")
+
+        fuel_data = doe_fuel.get_fuel_prices()
+        weather_data = weather.get_alerts(regions)
+        indices = market_indices.get_market_indices()
+
+        result = morning_brief.generate_brief(
+            fuel_data=fuel_data,
+            weather_alerts=weather_data,
+            spread_entry=spread_entry,
+            indices=indices,
+            regions=regions,
+            equipment=equipment,
+        )
+        return result
+
     def _get_source_status(self):
         return {
             "sources": [
                 {"name": "DOE EIA (Fuel)", "status": "live" if doe_fuel.get_fuel_prices().get("live") else "fallback", "cost": "Free", "url": "https://www.eia.gov/opendata/register.php"},
                 {"name": "FMCSA SAFER", "status": "live" if fmcsa.is_configured() else "stub", "cost": "Free", "url": "https://mobile.fmcsa.dot.gov/QCDevsite/"},
+                {"name": "NOAA/NWS Weather", "status": "live", "cost": "Free", "url": "https://api.weather.gov"},
+                {"name": "Morning Brief (Claude)", "status": "live" if morning_brief.is_configured() else "stub", "cost": "API usage", "url": ""},
                 {"name": "Spot Rate (Sample)", "status": "sample", "cost": "Sample data", "url": ""},
                 {"name": "Market Average (Sample)", "status": "sample", "cost": "Sample data", "url": ""},
                 {"name": "Rate Prediction (Sample)", "status": "sample", "cost": "Sample data", "url": ""},
@@ -361,9 +405,11 @@ if __name__ == "__main__":
     sources = [
         ("EIA (Fuel)", "EIA_API_KEY", "Free"),
         ("FMCSA", "FMCSA_API_KEY", "Free"),
+        ("NOAA/NWS Weather", None, "Free"),
+        ("Morning Brief", "ANTHROPIC_API_KEY", "API usage"),
     ]
     for name, env_var, cost in sources:
-        status = "LIVE" if os.environ.get(env_var) else "stub"
+        status = "LIVE" if (env_var is None or os.environ.get(env_var)) else "stub"
         icon = "●" if status == "LIVE" else "○"
         print(f"  {icon} {name:<20} {status:<6}  ({cost})")
 
