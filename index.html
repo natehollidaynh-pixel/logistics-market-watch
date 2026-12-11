@@ -1588,6 +1588,7 @@ body {
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1c1.5 2.5 4 4 4 6.5a4 4 0 01-8 0C2 5 4.5 3.5 6 1z" fill="currentColor" opacity="0.3" stroke="currentColor" stroke-width="1"/></svg>
             Diesel Watch
             <span id="dw-live-badge" class="badge balanced" style="display:none;font-size:9px;margin-left:6px;">LIVE FRED</span>
+            <button class="info-btn" onclick="showInfo(event,'ulsd_futures')" aria-label="Info about diesel watch" style="margin-left:4px;">?</button>
           </div>
           <div class="dw-tiles" id="dw-tiles"></div>
           <div class="dw-chart-wrap">
@@ -1610,9 +1611,30 @@ body {
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 9l3-4 2.5 2 4.5-6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Economic Indicators
             <span id="econ-live-badge" class="badge balanced" style="display:none;font-size:9px;margin-left:6px;">LIVE FRED</span>
+            <button class="info-btn" onclick="showInfo(event,'economic_indicators')" aria-label="Info about economic indicators" style="margin-left:4px;">?</button>
           </div>
           <div id="econ-tiles" class="dw-tiles" style="grid-template-columns: repeat(3, 1fr);"></div>
           <div id="econ-summary" style="font-size:11px;color:var(--text-tertiary);margin-top:4px;"></div>
+        </div>
+        <!-- Morning Brief Widget -->
+        <div id="brief-widget" style="margin-top:12px;">
+          <button onclick="toggleBriefWidget()" id="brief-widget-btn" style="width:100%;display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;color:var(--text-primary);font-size:12px;font-weight:600;">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="4.5" r="2.5" stroke="currentColor" stroke-width="1.3"/><path d="M7 7.5v4M5 9.5h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            Morning Brief
+            <span id="brief-widget-status" style="font-size:10px;font-weight:400;color:var(--text-tertiary);margin-left:auto;">Tap to expand</span>
+            <svg id="brief-chevron" width="10" height="10" viewBox="0 0 10 10" fill="none" style="transition:transform 0.2s;"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div id="brief-widget-body" style="display:none;border:1px solid var(--border);border-top:none;border-radius:0 0 var(--radius) var(--radius);background:var(--surface-raised);padding:12px;max-height:400px;overflow-y:auto;">
+            <div id="brief-widget-content">
+              <div style="text-align:center;padding:16px;">
+                <button class="btn btn-primary" onclick="generateBriefFromWidget()" id="brief-gen-btn" style="font-size:12px;">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="vertical-align:-2px;margin-right:4px;"><path d="M7 1v4M7 9v4M1 7h4M9 7h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  Generate Today's Brief
+                </button>
+                <div style="font-size:10px;color:var(--text-tertiary);margin-top:6px;">Get your daily market summary with talking points</div>
+              </div>
+            </div>
+          </div>
         </div>
         <!-- Lane Research Results (shown after research) -->
         <div id="market-empty" class="empty-results" style="display:none;">
@@ -1625,29 +1647,47 @@ body {
       <!-- Spread Tab -->
       <div class="tab-content" id="tab-spread">
         <div id="spread-container">
+          <!-- Learning Context Banner -->
+          <div style="background:linear-gradient(135deg,var(--accent-bg),transparent);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;display:flex;align-items:flex-start;gap:10px;">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:1px;"><circle cx="8" cy="8" r="7" stroke="var(--accent)" stroke-width="1.3"/><path d="M8 5v4M8 11h0" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <div style="font-size:11px;line-height:1.5;color:var(--text-secondary);">
+              <strong>What is the Spread?</strong> The gap between spot and contract rates tells you where the market is heading.
+              <span style="color:var(--green);">Spot &gt; Contract</span> = tightening market (carriers have leverage).
+              <span style="color:var(--red);">Spot &lt; Contract</span> = loosening market (shippers have leverage).
+              <button class="info-btn" onclick="showInfo(event,'spread_tracking')" style="margin-left:2px;">?</button>
+            </div>
+          </div>
+
           <!-- Source Links -->
           <div class="dw-section-title">Reference Links</div>
           <div id="spread-links" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;"></div>
 
           <!-- Weekly Entry Box -->
-          <div class="dw-section-title">Weekly Rate Entry
+          <div class="dw-section-title">
+            Weekly Rate Entry
+            <button class="info-btn" onclick="showInfo(event,'spread_tracking')" aria-label="Info about spread tracking" style="margin-left:4px;">?</button>
             <span id="spread-last-updated" style="font-weight:400;font-size:10px;color:var(--text-tertiary);margin-left:auto;"></span>
             <span id="spread-stale-badge" style="display:none;background:var(--amber);color:#fff;font-size:9px;padding:2px 6px;border-radius:3px;font-weight:600;margin-left:6px;">7+ DAYS</span>
           </div>
           <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
               <div class="input-group"><label style="font-size:10px;">Week of</label><input type="date" id="sp-week" style="font-size:12px;"></div>
               <div class="input-group"><label style="font-size:10px;">Equipment</label>
                 <select id="sp-equip" style="font-size:12px;"><option value="van">Van</option><option value="reefer">Reefer</option><option value="flatbed">Flatbed</option></select>
               </div>
-              <div class="input-group"><label style="font-size:10px;">Spot $/mi</label><input type="number" id="sp-spot" step="0.01" placeholder="2.45" style="font-size:12px;"></div>
-              <div class="input-group"><label style="font-size:10px;">Contract $/mi</label><input type="number" id="sp-contract" step="0.01" placeholder="2.60" style="font-size:12px;"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+              <div class="input-group"><label style="font-size:10px;">Spot $/mi <button class="info-btn" onclick="showInfo(event,'spot_rate')" style="margin-left:2px;">?</button></label><input type="number" id="sp-spot" step="0.01" placeholder="2.45" style="font-size:12px;"></div>
+              <div class="input-group"><label style="font-size:10px;">Contract $/mi <button class="info-btn" onclick="showInfo(event,'contract_rate')" style="margin-left:2px;">?</button></label><input type="number" id="sp-contract" step="0.01" placeholder="2.60" style="font-size:12px;"></div>
             </div>
             <div style="display:flex;gap:8px;align-items:end;">
               <div class="input-group" style="flex:1;"><label style="font-size:10px;">Note (optional)</label><input type="text" id="sp-note" placeholder="Market note..." style="font-size:12px;"></div>
               <button class="btn btn-primary" onclick="addSpreadEntry()" style="height:36px;font-size:12px;white-space:nowrap;">Save Entry</button>
             </div>
           </div>
+
+          <!-- Spread Summary Card -->
+          <div id="spread-summary" style="display:none;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:12px;"></div>
 
           <!-- Past Entries Table -->
           <div id="spread-entries" style="margin-bottom:16px;"></div>
@@ -1669,8 +1709,24 @@ body {
             </div>
             <div class="dw-chart" id="spread-chart" style="height:300px;"></div>
           </div>
+
+          <!-- Learning: What to look for -->
+          <div style="margin-top:12px;padding:10px 14px;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);">
+            <div style="font-size:11px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1l1.5 3.5H11L8 7l1 3.5L6 8.5 3 10.5l1-3.5L1 4.5h3.5z" fill="var(--accent)" opacity="0.3" stroke="var(--accent)" stroke-width="0.8"/></svg>
+              How to Read This Chart
+            </div>
+            <div style="font-size:10px;color:var(--text-tertiary);line-height:1.6;">
+              <strong>Lines converging:</strong> Spot and contract rates are coming together — the market is normalizing.<br>
+              <strong>Spot crossing above contract:</strong> Demand is surging. Carriers are rejecting contract freight for higher spot rates. Lock in capacity early.<br>
+              <strong>Widening gap (spot below):</strong> Oversupply of trucks. Negotiate spot rates aggressively.
+            </div>
+          </div>
         </div>
       </div>
+      <!-- Quote Results (populated by research) -->
+      <div id="quote-empty" style="display:none;"></div>
+      <div id="quote-data" style="display:none;"></div>
       <!-- Rate Range Tab (was Quote) -->
       <div class="tab-content" id="tab-raterange">
         <div id="raterange-container">
@@ -1716,25 +1772,39 @@ body {
       <!-- Margin Calc Tab -->
       <div class="tab-content" id="tab-margincalc">
         <div id="margincalc-container">
-          <div class="dw-section-title">Margin Calculator</div>
-          <div style="font-size:10px;color:var(--text-tertiary);margin-bottom:12px;padding:6px 8px;background:var(--surface-raised);border-radius:var(--radius-sm);border-left:3px solid var(--accent);">
-            Calculator only. Nothing you type here is stored.
+          <div class="dw-section-title">
+            Margin Calculator
+            <button class="info-btn" onclick="showInfo(event,'margin_basics')" aria-label="Info about margins" style="margin-left:4px;">?</button>
+          </div>
+
+          <!-- Learning Context -->
+          <div style="background:linear-gradient(135deg,var(--accent-bg),transparent);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;display:flex;align-items:flex-start;gap:10px;">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:1px;"><circle cx="8" cy="8" r="7" stroke="var(--accent)" stroke-width="1.3"/><path d="M8 5v4M8 11h0" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <div style="font-size:11px;line-height:1.5;color:var(--text-secondary);">
+              <strong>Quick math:</strong> You quote the customer $3,000, pay the carrier $2,600 → $400 gross margin (13.3%). At 25% commission, you earn <strong>$100</strong> per load. Nothing you type here is stored.
+            </div>
           </div>
 
           <!-- Mode Toggle -->
           <div style="display:flex;gap:4px;margin-bottom:12px;">
-            <button class="btn btn-secondary mc-mode-btn active" data-mode="standard" onclick="setMcMode('standard')">Standard</button>
-            <button class="btn btn-secondary mc-mode-btn" data-mode="target" onclick="setMcMode('target')">Target Mode</button>
+            <button class="btn btn-secondary mc-mode-btn active" data-mode="standard" onclick="setMcMode('standard')">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="vertical-align:-1px;margin-right:3px;"><rect x="1" y="1" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M4 6h4M6 4v4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              Check Margin
+            </button>
+            <button class="btn btn-secondary mc-mode-btn" data-mode="target" onclick="setMcMode('target')">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="vertical-align:-1px;margin-right:3px;"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/><circle cx="6" cy="6" r="2" fill="currentColor"/></svg>
+              Solve for Rate
+            </button>
           </div>
 
           <!-- Standard Mode -->
           <div id="mc-standard" class="calc-card" style="border-color:var(--green);border-width:1px;">
             <div class="calc-row">
-              <label>Customer rate (revenue):</label>
+              <label>Customer rate (revenue) <button class="info-btn" onclick="showInfo(event,'customer_quote')" style="margin-left:2px;">?</button></label>
               <input type="number" id="mc-revenue" value="" placeholder="3000" step="50" oninput="calcMargin()">
             </div>
             <div class="calc-row">
-              <label>Carrier pay (cost):</label>
+              <label>Carrier pay (cost) <button class="info-btn" onclick="showInfo(event,'carrier_target')" style="margin-left:2px;">?</button></label>
               <input type="number" id="mc-cost" value="" placeholder="2800" step="50" oninput="calcMargin()">
             </div>
             <div class="calc-row">
@@ -1742,7 +1812,7 @@ body {
               <input type="number" id="mc-miles" value="" placeholder="921" step="10" oninput="calcMargin()">
             </div>
             <div class="calc-row">
-              <label>Commission %:</label>
+              <label>Commission % <button class="info-btn" onclick="showInfo(event,'commission_calc')" style="margin-left:2px;">?</button></label>
               <input type="number" id="mc-comm" value="25" step="1" oninput="calcMargin()">
             </div>
             <div id="mc-result" class="calc-result" style="line-height:1.6;"></div>
@@ -1750,8 +1820,9 @@ body {
 
           <!-- Target Mode -->
           <div id="mc-target" class="calc-card" style="display:none;border-color:var(--accent);border-width:1px;">
-            <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:10px;">
-              Enter two of three values and a target margin % to solve for the third.
+            <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:10px;display:flex;align-items:center;gap:6px;">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/><circle cx="6" cy="6" r="2" fill="currentColor"/></svg>
+              Enter your target margin % and either cost or revenue — the calculator solves for the missing piece.
             </div>
             <div class="calc-row">
               <label>Customer rate (revenue):</label>
@@ -1779,6 +1850,22 @@ body {
               Commission Sensitivity
             </div>
             <div id="mc-sensitivity-body" style="font-size:11px;"></div>
+          </div>
+
+          <!-- Learning: Margin Guide -->
+          <div style="margin-top:12px;padding:10px 14px;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);">
+            <div style="font-size:11px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1l1.5 3.5H11L8 7l1 3.5L6 8.5 3 10.5l1-3.5L1 4.5h3.5z" fill="var(--accent)" opacity="0.3" stroke="var(--accent)" stroke-width="0.8"/></svg>
+              Margin Quick Guide
+            </div>
+            <div style="font-size:10px;color:var(--text-tertiary);line-height:1.6;">
+              <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;">
+                <span style="color:var(--red);">Below 8%</span><span>Too thin — one accessorial wipes your profit</span>
+                <span style="color:var(--amber);">8–12%</span><span>Tight market range — competitive but risky</span>
+                <span style="color:var(--green);">12–16%</span><span>Sweet spot — healthy margin, still competitive</span>
+                <span style="color:var(--accent);">16%+</span><span>Premium — only sustainable with strong service value</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1923,26 +2010,50 @@ body {
       <!-- My Stats Tab -->
       <div class="tab-content" id="tab-mystats">
         <div id="mystats-container">
-          <div class="dw-section-title">My Stats</div>
-          <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:12px;">Track your own performance — numbers and dates only. No customer, lane, carrier, or rate fields.</div>
+          <div class="dw-section-title">
+            My Performance
+            <button class="info-btn" onclick="showInfo(event,'stats_tracking')" aria-label="Info about stats" style="margin-left:4px;">?</button>
+          </div>
+
+          <!-- Learning Context -->
+          <div style="background:linear-gradient(135deg,var(--accent-bg),transparent);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;display:flex;align-items:flex-start;gap:10px;">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:1px;"><circle cx="8" cy="8" r="7" stroke="var(--accent)" stroke-width="1.3"/><path d="M8 5v4M8 11h0" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <div style="font-size:11px;line-height:1.5;color:var(--text-secondary);">
+              Track your weekly activity to find your conversion sweet spots. <strong>Focus on quote-to-close ratio</strong> — that's where the real signal is. Numbers only, no customer or lane data stored.
+            </div>
+          </div>
 
           <!-- Stats Summary Tiles -->
-          <div class="dw-tiles" id="stats-tiles" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px;"></div>
+          <div class="dw-tiles" id="stats-tiles" style="grid-template-columns:repeat(2,1fr);margin-bottom:16px;"></div>
 
           <!-- Weekly Entry -->
           <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:16px;">
-            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;">Log This Week</div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
-              <div class="input-group"><label style="font-size:10px;">Week of</label><input type="date" id="ms-week" style="font-size:11px;"></div>
-              <div class="input-group"><label style="font-size:10px;">Calls</label><input type="number" id="ms-calls" min="0" placeholder="0" style="font-size:12px;"></div>
-              <div class="input-group"><label style="font-size:10px;">Quotes</label><input type="number" id="ms-quotes" min="0" placeholder="0" style="font-size:12px;"></div>
+            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              Log This Week
             </div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+              <div class="input-group"><label style="font-size:10px;">Week of</label><input type="date" id="ms-week" style="font-size:11px;"></div>
+              <div class="input-group"><label style="font-size:10px;">Calls Made</label><input type="number" id="ms-calls" min="0" placeholder="0" style="font-size:12px;"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+              <div class="input-group"><label style="font-size:10px;">Quotes Sent</label><input type="number" id="ms-quotes" min="0" placeholder="0" style="font-size:12px;"></div>
               <div class="input-group"><label style="font-size:10px;">Loads Closed</label><input type="number" id="ms-loads" min="0" placeholder="0" style="font-size:12px;"></div>
-              <div class="input-group"><label style="font-size:10px;">Gross Margin $</label><input type="number" id="ms-margin" min="0" step="1" placeholder="0" style="font-size:12px;"></div>
-              <div class="input-group"><label style="font-size:10px;">Commission $</label><input type="number" id="ms-commission" min="0" step="0.01" placeholder="0" style="font-size:12px;"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+              <div class="input-group"><label style="font-size:10px;">Gross Margin $ <button class="info-btn" onclick="showInfo(event,'margin_basics')" style="margin-left:2px;">?</button></label><input type="number" id="ms-margin" min="0" step="1" placeholder="0" style="font-size:12px;"></div>
+              <div class="input-group"><label style="font-size:10px;">Commission $ <button class="info-btn" onclick="showInfo(event,'commission_calc')" style="margin-left:2px;">?</button></label><input type="number" id="ms-commission" min="0" step="0.01" placeholder="0" style="font-size:12px;"></div>
             </div>
             <button class="btn btn-primary" onclick="addStatEntry()" style="width:100%;font-size:12px;">Save Week</button>
+          </div>
+
+          <!-- Conversion Ratios Card -->
+          <div id="stats-ratios" style="display:none;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;">
+            <div style="font-size:11px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/><path d="M6 3v3l2 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              Your Conversion Funnel
+            </div>
+            <div id="stats-funnel" style="font-size:11px;"></div>
           </div>
 
           <!-- Stats Chart -->
@@ -1961,6 +2072,23 @@ body {
 
           <!-- Stats History Table -->
           <div id="stats-history" style="margin-top:16px;"></div>
+
+          <!-- Learning: Benchmarks -->
+          <div style="margin-top:12px;padding:10px 14px;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);">
+            <div style="font-size:11px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1l1.5 3.5H11L8 7l1 3.5L6 8.5 3 10.5l1-3.5L1 4.5h3.5z" fill="var(--accent)" opacity="0.3" stroke="var(--accent)" stroke-width="0.8"/></svg>
+              Industry Benchmarks (General Freight Brokerage)
+            </div>
+            <div style="font-size:10px;color:var(--text-tertiary);line-height:1.6;">
+              <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;">
+                <span style="font-weight:600;">Daily calls</span><span>80–120+ (more early on while building pipeline)</span>
+                <span style="font-weight:600;">Quote rate</span><span>15–25% of calls should convert to quotes</span>
+                <span style="font-weight:600;">Close rate</span><span>15–25% of quotes should close (3–5 loads/day)</span>
+                <span style="font-weight:600;">Avg margin/load</span><span>$200–$400 gross margin per load</span>
+                <span style="font-weight:600;">Monthly target</span><span>60–100+ loads to build a solid book</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1969,17 +2097,13 @@ body {
 
 <!-- Mobile Bottom Nav -->
 <nav class="bottom-nav" style="display:none;">
+  <button class="bottom-nav-btn active" data-tab="market" onclick="switchTab('market')">
+    <svg viewBox="0 0 20 20" fill="none"><path d="M2 16l5-7 3.5 3 7.5-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Market
+  </button>
   <button class="bottom-nav-btn" data-tab="lane" onclick="switchTab('lane')">
     <svg viewBox="0 0 20 20" fill="none"><circle cx="8" cy="8" r="5" stroke="currentColor" stroke-width="1.4"/><path d="M12 12l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     Lane
-  </button>
-  <button class="bottom-nav-btn active" data-tab="brief" onclick="switchTab('brief')">
-    <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="6" r="3.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 10v6M7 13.5h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-    Brief
-  </button>
-  <button class="bottom-nav-btn" data-tab="market" onclick="switchTab('market')">
-    <svg viewBox="0 0 20 20" fill="none"><path d="M2 16l5-7 3.5 3 7.5-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    Market
   </button>
   <button class="bottom-nav-btn" data-tab="spread" onclick="switchTab('spread')">
     <svg viewBox="0 0 20 20" fill="none"><path d="M2 13l4-3 3 2 3-4 5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 8l4 1.5 3-3.5 3 1.5 5-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
@@ -2135,6 +2259,55 @@ const GLOSSARY = {
       const cap = d?.capacity?.market || d?.capacity;
       return `Estimated at $${cap === 'tight' ? '150' : '75'} for this lane. ${cap === 'tight' ? 'Tight capacity increases risk of detention and rescheduling fees.' : 'Standard accessorial estimate for this corridor.'}`;
     },
+  },
+  economic_indicators: {
+    title: 'Why Economic Indicators Matter',
+    base: 'These government-published numbers tell you where freight demand is heading before rates move. Industrial Production rising means factories are shipping more goods — expect tighter capacity in 2–4 weeks. PPI Trucking rising means carriers are charging more. The Freight TSI tracks actual shipment volumes across all modes.',
+    context: () => 'Check these weekly. When Industrial Production and TSI both rise, the market is tightening — lock in carrier capacity early. When both fall, you have negotiating leverage.',
+  },
+  ulsd_futures: {
+    title: 'ULSD — Ultra-Low Sulfur Diesel',
+    base: 'The futures price of diesel fuel on the NYMEX exchange. This is NOT the retail pump price — it trades about $0.70–$1.00 below retail due to taxes, distribution, and retailer margins. The DOE national average (used for fuel surcharges) lags futures by 1–2 weeks.',
+    context: () => 'Watch the direction, not the absolute price. When ULSD futures rise, retail diesel will follow in 1–2 weeks, pushing fuel surcharges up. This is an early warning signal for your quotes.',
+  },
+  wti_crude: {
+    title: 'WTI — West Texas Intermediate',
+    base: 'The benchmark US crude oil price. Diesel is refined from crude oil, so WTI drives long-term fuel costs. One barrel of crude (42 gallons) produces about 12 gallons of diesel, 19 gallons of gasoline, and other products.',
+    formula: 'Crude $/barrel ÷ 42 = approximate crude cost per gallon',
+    context: () => 'WTI above $80/bbl historically means elevated fuel surcharges. Geopolitical events (OPEC cuts, conflicts) can spike crude 10%+ overnight. Keep an eye on this for long-term fuel cost trends.',
+  },
+  brent_crude: {
+    title: 'Brent Crude Oil',
+    base: 'The international crude oil benchmark. Brent usually trades $3–$8 above WTI. When the Brent-WTI spread widens significantly, it can signal global supply disruptions that will eventually affect US diesel prices.',
+    context: () => 'Brent matters for the big picture. A large Brent premium over WTI means global oil is tight even if US supply looks OK.',
+  },
+  crack_spread: {
+    title: 'Crack Spread',
+    base: 'The difference between the price of refined diesel and the crude oil used to make it. This measures refinery profitability. A wide crack spread means refiners are making big margins — often a sign of diesel shortages or strong demand.',
+    formula: 'Crack Spread = ULSD price/gal − (WTI price/barrel ÷ 42)',
+    context: () => 'When the crack spread is high ($0.80+), diesel supply is tight relative to demand. This can keep fuel surcharges elevated even if crude oil drops.',
+  },
+  spread_tracking: {
+    title: 'Spot vs Contract Spread',
+    base: 'The difference between spot rates (what you can book right now) and contract rates (committed volume pricing). This spread tells you market direction. When spot > contract, the market is tightening and carriers have leverage. When spot < contract, the market is loose and shippers have leverage.',
+    context: () => 'Track this weekly. If the spread is narrowing (spot rising toward contract), capacity is tightening. If widening (spot falling below contract), you can negotiate harder on spot freight.',
+  },
+  margin_basics: {
+    title: 'Understanding Broker Margin',
+    base: 'Your margin is the percentage of the customer\'s total payment that is profit after paying the carrier. Industry standard is 10–18%. New brokers often start at 12–15%. As you build relationships and volume, margins improve through better carrier rates.',
+    formula: 'Margin % = (Customer Pay − Carrier Cost) ÷ Customer Pay × 100',
+    context: () => 'Tight markets (high rejection rates) compress margins to 8–12%. Loose markets allow 14–18%. Your commission is typically 25–50% of the gross margin.',
+  },
+  commission_calc: {
+    title: 'Commission Structure',
+    base: 'Your take-home is a percentage of the gross margin (not the total load value). Most brokerages pay 25–50% of gross margin as commission. The more loads you close and the higher your margin, the more you earn.',
+    formula: 'Your Commission = Gross Margin × Commission %',
+    context: () => 'Example: $3,000 customer pay − $2,600 carrier cost = $400 gross margin. At 25% commission = $100 per load. Close 5 loads/day at this margin and that\'s $500/day.',
+  },
+  stats_tracking: {
+    title: 'Why Track Your Stats',
+    base: 'Your call-to-close conversion rate tells you how efficiently you\'re converting activity into revenue. Industry benchmarks: 100+ calls/day, 15–20 quotes, 3–5 closes. Track weekly to spot trends and identify what\'s working.',
+    context: () => 'Focus on your quote-to-close ratio more than raw call volume. If you quote 15 and close 3, that\'s 20% — solid. Below 10% means your pricing or pitch needs work.',
   },
   otri: {
     title: 'OTRI — Outbound Tender Rejection Index',
@@ -3778,6 +3951,68 @@ async function fetchLiveCrudePrices() {
 
 initDieselWatch();
 
+function toggleBriefWidget() {
+  const body = document.getElementById('brief-widget-body');
+  const chevron = document.getElementById('brief-chevron');
+  const status = document.getElementById('brief-widget-status');
+  if (body.style.display === 'none') {
+    body.style.display = 'block';
+    chevron.style.transform = 'rotate(180deg)';
+    status.textContent = '';
+    const saved = JSON.parse(localStorage.getItem('lmw_briefs') || '[]');
+    if (saved.length > 0) {
+      const latest = saved[saved.length - 1];
+      document.getElementById('brief-widget-content').innerHTML = `
+        <div style="font-size:10px;color:var(--text-tertiary);margin-bottom:8px;">${latest.date || 'Recent'}</div>
+        <div style="font-size:12px;line-height:1.6;">${latest.html || latest.text || 'No brief content'}</div>
+        <div style="margin-top:10px;text-align:center;">
+          <button class="btn btn-secondary" onclick="generateBriefFromWidget()" style="font-size:11px;">Regenerate Brief</button>
+        </div>
+      `;
+    }
+  } else {
+    body.style.display = 'none';
+    chevron.style.transform = 'rotate(0deg)';
+    status.textContent = 'Tap to expand';
+  }
+}
+
+async function generateBriefFromWidget() {
+  const btn = document.getElementById('brief-gen-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Generating...'; }
+  try {
+    const r = await fetch('/api/brief');
+    if (r.ok) {
+      const data = await r.json();
+      if (data.html) {
+        document.getElementById('brief-widget-content').innerHTML = `
+          <div style="font-size:10px;color:var(--text-tertiary);margin-bottom:8px;">${new Date().toLocaleDateString()}</div>
+          <div style="font-size:12px;line-height:1.6;">${data.html}</div>
+          <div style="margin-top:10px;text-align:center;">
+            <button class="btn btn-secondary" onclick="generateBriefFromWidget()" style="font-size:11px;">Regenerate</button>
+          </div>
+        `;
+        const saved = JSON.parse(localStorage.getItem('lmw_briefs') || '[]');
+        saved.push({ date: new Date().toLocaleDateString(), html: data.html, ts: Date.now() });
+        localStorage.setItem('lmw_briefs', JSON.stringify(saved.slice(-10)));
+      }
+    } else {
+      document.getElementById('brief-widget-content').innerHTML = `
+        <div style="text-align:center;padding:16px;color:var(--text-tertiary);font-size:12px;">
+          Brief requires ANTHROPIC_API_KEY. Set it on Railway to enable AI-powered daily briefings.
+          <div style="margin-top:8px;">
+            <button class="btn btn-primary" onclick="generateBriefFromWidget()" id="brief-gen-btn" style="font-size:12px;">Try Again</button>
+          </div>
+        </div>
+      `;
+    }
+  } catch {
+    document.getElementById('brief-widget-content').innerHTML = `
+      <div style="text-align:center;padding:16px;color:var(--text-tertiary);font-size:12px;">Could not connect to server for brief generation.</div>
+    `;
+  }
+}
+
 async function fetchEconIndicators() {
   try {
     const r = await fetch('/api/market-indices');
@@ -4397,6 +4632,7 @@ setTimeout(addLearningButtons, 500);
 (function initMobileView() {
   if (window.innerWidth <= 900) {
     document.querySelector('.results-panel').classList.add('mobile-active');
+    switchTab('market');
   }
   window.addEventListener('resize', () => {
     const mob = window.innerWidth <= 900;
