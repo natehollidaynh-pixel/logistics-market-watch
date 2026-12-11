@@ -395,6 +395,28 @@ body {
   margin: 8px 4px;
   flex-shrink: 0;
 }
+.pill-check {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.pill-check input { display: none; }
+.pill-check span {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  transition: all 0.15s;
+  user-select: none;
+}
+.pill-check input:checked + span {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
 
 .results-content {
   flex: 1;
@@ -1337,6 +1359,42 @@ body {
 .dw-stock-price { font-family: var(--mono); font-size: 14px; font-weight: 500; margin-top: 2px; }
 .dw-stock-chg { font-family: var(--mono); font-size: 10px; margin-top: 1px; }
 .dw-section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); font-weight: 600; margin: 16px 0 8px; display: flex; align-items: center; gap: 6px; }
+
+/* Mobile bottom nav */
+@media (max-width: 900px) {
+  .results-tabs { display: none !important; }
+  .results-content { padding: 16px 16px 80px !important; }
+  .bottom-nav {
+    display: flex !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    z-index: 999;
+    padding: 4px 0 env(safe-area-inset-bottom, 4px);
+    justify-content: space-around;
+  }
+  .bottom-nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 4px;
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    background: none;
+    border: none;
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+  }
+  .bottom-nav-btn svg { width: 20px; height: 20px; opacity: 0.5; }
+  .bottom-nav-btn.active { color: var(--accent); }
+  .bottom-nav-btn.active svg { opacity: 1; }
+}
 </style>
 </head>
 <body>
@@ -1473,28 +1531,22 @@ body {
           <!-- Brief Archive -->
           <div id="brief-archive" style="margin-top:16px;"></div>
           <!-- Brief Settings Panel -->
-          <details style="margin-top:16px;">
-            <summary style="font-size:11px;color:var(--text-tertiary);cursor:pointer;">Brief Settings</summary>
-            <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-top:8px;">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <div class="input-group"><label style="font-size:10px;">Focus Regions</label>
-                  <select id="brief-regions" multiple style="font-size:11px;height:60px;">
-                    <option value="southeast" selected>Southeast</option><option value="midwest">Midwest</option>
-                    <option value="northeast">Northeast</option><option value="west" selected>West</option>
-                    <option value="southwest">Southwest</option>
-                  </select>
-                </div>
-                <div class="input-group"><label style="font-size:10px;">Equipment Focus</label>
-                  <select id="brief-equip" multiple style="font-size:11px;height:60px;">
-                    <option value="van" selected>Van</option><option value="reefer">Reefer</option><option value="flatbed">Flatbed</option>
-                  </select>
-                </div>
-              </div>
-              <div class="input-group" style="margin-top:8px;"><label style="font-size:10px;">Schedule (Pacific)</label>
-                <input type="time" id="brief-time" value="05:30" style="font-size:11px;">
-              </div>
+          <div style="margin-top:16px;">
+            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;color:var(--text-tertiary);">Focus Regions</div>
+            <div id="brief-regions-pills" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+              <label class="pill-check"><input type="checkbox" value="southeast" checked><span>Southeast</span></label>
+              <label class="pill-check"><input type="checkbox" value="midwest"><span>Midwest</span></label>
+              <label class="pill-check"><input type="checkbox" value="northeast"><span>Northeast</span></label>
+              <label class="pill-check"><input type="checkbox" value="west" checked><span>West</span></label>
+              <label class="pill-check"><input type="checkbox" value="southwest"><span>Southwest</span></label>
             </div>
-          </details>
+            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;color:var(--text-tertiary);">Equipment</div>
+            <div id="brief-equip-pills" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+              <label class="pill-check"><input type="checkbox" value="van" checked><span>Van</span></label>
+              <label class="pill-check"><input type="checkbox" value="reefer"><span>Reefer</span></label>
+              <label class="pill-check"><input type="checkbox" value="flatbed"><span>Flatbed</span></label>
+            </div>
+          </div>
         </div>
       </div>
       <div class="tab-content" id="tab-watchlist" style="display:none;">
@@ -1876,6 +1928,30 @@ body {
   </div>
 </div>
 
+<!-- Mobile Bottom Nav -->
+<nav class="bottom-nav" style="display:none;">
+  <button class="bottom-nav-btn active" data-tab="brief" onclick="switchTab('brief')">
+    <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="6" r="3.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 10v6M7 13.5h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    Brief
+  </button>
+  <button class="bottom-nav-btn" data-tab="market" onclick="switchTab('market')">
+    <svg viewBox="0 0 20 20" fill="none"><path d="M2 16l5-7 3.5 3 7.5-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Market
+  </button>
+  <button class="bottom-nav-btn" data-tab="spread" onclick="switchTab('spread')">
+    <svg viewBox="0 0 20 20" fill="none"><path d="M2 13l4-3 3 2 3-4 5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 8l4 1.5 3-3.5 3 1.5 5-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+    Spread
+  </button>
+  <button class="bottom-nav-btn" data-tab="margincalc" onclick="switchTab('margincalc')">
+    <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="2" width="14" height="16" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M7 6h6M10 6v6M7 14h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    Margin
+  </button>
+  <button class="bottom-nav-btn" data-tab="mystats" onclick="switchTab('mystats')">
+    <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="11" width="3" height="6" rx="0.75" fill="currentColor"/><rect x="8.5" y="7" width="3" height="10" rx="0.75" fill="currentColor"/><rect x="14" y="3" width="3" height="14" rx="0.75" fill="currentColor"/></svg>
+    Stats
+  </button>
+</nav>
+
 <script>
 const API_BASE = location.port === '8080' ? '' : '';
 let serverAvailable = false;
@@ -2141,6 +2217,7 @@ function swapLane() {
 
 function switchTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.bottom-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
   if (tab !== 'margincalc' && typeof clearMarginCalc === 'function') clearMarginCalc();
 }
@@ -3752,8 +3829,8 @@ async function generateBrief() {
   const btn = document.getElementById('brief-gen-btn');
   btn.textContent = 'Generating...';
   btn.disabled = true;
-  const regions = Array.from(document.getElementById('brief-regions').selectedOptions).map(o => o.value);
-  const equipment = Array.from(document.getElementById('brief-equip').selectedOptions).map(o => o.value);
+  const regions = Array.from(document.querySelectorAll('#brief-regions-pills input:checked')).map(i => i.value);
+  const equipment = Array.from(document.querySelectorAll('#brief-equip-pills input:checked')).map(i => i.value);
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
   const spreads = JSON.parse(localStorage.getItem('lmw_spread_entries') || '[]');
