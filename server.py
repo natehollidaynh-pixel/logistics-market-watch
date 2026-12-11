@@ -36,7 +36,7 @@ if env_path.exists():
                     os.environ[key] = val
 
 from services import doe_fuel, spot_rates, market_rates, rate_prediction, market_indices, fmcsa, routes
-from services import weather, morning_brief
+from services import weather, morning_brief, fred
 
 PORT = int(os.environ.get("PORT", 8080))
 STATIC_DIR = Path(__file__).parent
@@ -130,6 +130,10 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
                 result = routes.get_alternative_routes(o_city, o_state, d_city, d_state, regional_fuel)
             elif path == "/api/callprep":
                 result = self._call_prep(params)
+            elif path == "/api/crude":
+                result = fred.get_crude_prices()
+            elif path == "/api/indicators":
+                result = fred.get_economic_indicators()
             elif path == "/api/health":
                 result = {"status": "ok", "version": "1.0.0"}
             else:
@@ -450,6 +454,7 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
                 {"name": "FMCSA SAFER", "status": "live" if fmcsa.is_configured() else "stub", "cost": "Free", "url": "https://mobile.fmcsa.dot.gov/QCDevsite/"},
                 {"name": "NOAA/NWS Weather", "status": "live", "cost": "Free", "url": "https://api.weather.gov"},
                 {"name": "Morning Brief (Claude)", "status": "live" if morning_brief.is_configured() else "stub", "cost": "API usage", "url": ""},
+                {"name": "FRED Economic Data", "status": "live" if fred.is_configured() else "stub", "cost": "Free", "url": "https://fred.stlouisfed.org/docs/api/api_key.html"},
                 {"name": "Spot Rate (Sample)", "status": "sample", "cost": "Sample data", "url": ""},
                 {"name": "Market Average (Sample)", "status": "sample", "cost": "Sample data", "url": ""},
                 {"name": "Rate Prediction (Sample)", "status": "sample", "cost": "Sample data", "url": ""},
@@ -477,6 +482,7 @@ if __name__ == "__main__":
 
     sources = [
         ("EIA (Fuel)", "EIA_API_KEY", "Free"),
+        ("FRED (Crude/Econ)", "FRED_API_KEY", "Free"),
         ("FMCSA", "FMCSA_API_KEY", "Free"),
         ("NOAA/NWS Weather", None, "Free"),
         ("Morning Brief", "ANTHROPIC_API_KEY", "API usage"),

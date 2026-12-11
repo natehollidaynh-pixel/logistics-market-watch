@@ -1587,6 +1587,7 @@ body {
           <div class="dw-section-title">
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1c1.5 2.5 4 4 4 6.5a4 4 0 01-8 0C2 5 4.5 3.5 6 1z" fill="currentColor" opacity="0.3" stroke="currentColor" stroke-width="1"/></svg>
             Diesel Watch
+            <span id="dw-live-badge" class="badge balanced" style="display:none;font-size:9px;margin-left:6px;">LIVE FRED</span>
           </div>
           <div class="dw-tiles" id="dw-tiles"></div>
           <div class="dw-chart-wrap">
@@ -1602,6 +1603,16 @@ body {
           <div class="dw-inventory" id="dw-inventory"></div>
           <div class="dw-section-title">Refiner & Energy Stocks</div>
           <div class="dw-stocks" id="dw-stocks"></div>
+        </div>
+        <!-- Economic Indicators Section -->
+        <div id="econ-indicators">
+          <div class="dw-section-title">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 9l3-4 2.5 2 4.5-6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Economic Indicators
+            <span id="econ-live-badge" class="badge balanced" style="display:none;font-size:9px;margin-left:6px;">LIVE FRED</span>
+          </div>
+          <div id="econ-tiles" class="dw-tiles" style="grid-template-columns: repeat(3, 1fr);"></div>
+          <div id="econ-summary" style="font-size:11px;color:var(--text-tertiary);margin-top:4px;"></div>
         </div>
         <!-- Lane Research Results (shown after research) -->
         <div id="market-empty" class="empty-results" style="display:none;">
@@ -3721,8 +3732,83 @@ function initDieselWatch() {
   renderDWInventory();
   renderDWStocks();
   setTimeout(initDWChart, 100);
+  fetchLiveCrudePrices();
 }
+
+async function fetchLiveCrudePrices() {
+  try {
+    const r = await fetch('/api/crude');
+    if (!r.ok) return;
+    const data = await r.json();
+    if (!data.live) return;
+    if (data.wti) {
+      DW_DATA.wti.price = data.wti.price;
+      DW_DATA.wti.change = data.wti.change;
+      DW_DATA.wti.pct = data.wti.pct;
+      if (data.wti.history && data.wti.history.length > 5) DW_DATA.wti.history = data.wti.history;
+    }
+    if (data.brent) {
+      DW_DATA.brent.price = data.brent.price;
+      DW_DATA.brent.change = data.brent.change;
+      DW_DATA.brent.pct = data.brent.pct;
+      if (data.brent.history && data.brent.history.length > 5) DW_DATA.brent.history = data.brent.history;
+    }
+    if (data.ulsd) {
+      DW_DATA.ho.price = data.ulsd.price;
+      DW_DATA.ho.change = data.ulsd.change;
+      DW_DATA.ho.pct = data.ulsd.pct;
+      if (data.ulsd.history && data.ulsd.history.length > 5) DW_DATA.ho.history = data.ulsd.history;
+    }
+    if (data.crack) {
+      DW_DATA.crack.price = data.crack.price;
+      DW_DATA.crack.change = data.crack.change;
+      DW_DATA.crack.pct = data.crack.pct;
+    }
+    DW_DATA.crack.history = DW_DATA.ho.history.map((h, i) => {
+      const wti = DW_DATA.wti.history[i];
+      const crudeGal = wti ? wti.value / 42 : 1.7;
+      return { time: h.time, value: parseFloat((h.value - crudeGal).toFixed(4)) };
+    });
+    renderDWTiles();
+    updateDWChart();
+    const badge = document.getElementById('dw-live-badge');
+    if (badge) badge.style.display = 'inline';
+  } catch {}
+}
+
 initDieselWatch();
+
+async function fetchEconIndicators() {
+  try {
+    const r = await fetch('/api/market-indices');
+    if (!r.ok) return;
+    const data = await r.json();
+    const tiles = document.getElementById('econ-tiles');
+    const summary = document.getElementById('econ-summary');
+    if (!tiles) return;
+    const indices = data.indices || {};
+    tiles.innerHTML = Object.entries(indices).map(([key, idx]) => {
+      const up = idx.signal === 'up';
+      const down = idx.signal === 'down';
+      const color = up ? 'var(--green)' : down ? 'var(--red)' : 'var(--text-tertiary)';
+      const arrow = up ? '▲' : down ? '▼' : '—';
+      const changePct = idx.change_pct != null ? ` (${idx.change_pct > 0 ? '+' : ''}${idx.change_pct}%)` : '';
+      const shortLabel = idx.description.split(' — ')[0];
+      return `<div class="dw-tile">
+        <div class="dw-tile-label">${shortLabel}</div>
+        <div class="dw-tile-price">${typeof idx.value === 'number' ? idx.value.toFixed(1) : idx.value}</div>
+        <div class="dw-tile-change" style="color:${color};">${arrow}${changePct}</div>
+        <div style="font-size:9px;color:var(--text-tertiary);margin-top:4px;">${idx.interpretation || ''}</div>
+      </div>`;
+    }).join('');
+    if (summary) summary.textContent = data.market_summary || '';
+    if (data.live) {
+      const badge = document.getElementById('econ-live-badge');
+      if (badge) badge.style.display = 'inline';
+    }
+  } catch {}
+}
+fetchEconIndicators();
 
 // === SPREAD TAB ===
 const SPREAD_LINKS = [
