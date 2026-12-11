@@ -88,6 +88,14 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
                 self._json_response(200, result)
             except Exception as e:
                 self._json_response(500, {"error": str(e)})
+        elif path == "/api/chat":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                body = json.loads(self.rfile.read(length)) if length else {}
+                result = self._handle_chat(body)
+                self._json_response(200, result)
+            except Exception as e:
+                self._json_response(500, {"error": str(e)})
         else:
             self._json_response(404, {"error": "Not found"})
 
@@ -369,6 +377,71 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
             equipment=equipment,
         )
         return result
+
+    def _handle_chat(self, body):
+        api_key = os.environ.get("ANTHROPIC_API_KEY")
+        if not api_key:
+            return {"reply": "Chat requires ANTHROPIC_API_KEY to be set. Add it to your environment variables."}
+
+        messages = body.get("messages", [])
+        if not messages:
+            return {"reply": "Send a message to get started."}
+
+        fuel_data = doe_fuel.get_fuel_prices()
+        fuel_ctx = ""
+        if fuel_data:
+            price = fuel_data.get("current_price_per_gallon", "N/A")
+            fsc = fuel_data.get("fsc_per_mile", "N/A")
+            fuel_ctx = f"Current diesel: ${price}/gal, FSC: ${fsc}/mi. "
+
+        system_msg = (
+            "You are a freight market mentor for a new broker sales rep who is learning the industry. "
+            "Answer questions about freight brokerage, logistics terminology, market conditions, "
+            "rate negotiation, carrier management, and sales strategies. "
+            "Be concise but educational — explain WHY things work the way they do. "
+            "Give practical examples and call scripts when relevant. "
+            f"Current market context: {fuel_ctx}"
+            "Only use public market knowledge. Never reference any employer, customer names, "
+            "proprietary data, or confidential business information. "
+            "Keep responses under 150 words. Format as plain text, not HTML."
+        )
+
+        api_messages = []
+        for m in messages[-10:]:
+            role = m.get("role", "user")
+            content = m.get("content", "")
+            if role in ("user", "assistant") and content:
+                api_messages.append({"role": role, "content": content})
+
+        if not api_messages:
+            return {"reply": "Send a message to get started."}
+
+        req_body = json.dumps({
+            "model": "claude-sonnet-4-20250514",
+            "max_tokens": 512,
+            "system": system_msg,
+            "messages": api_messages,
+        }).encode()
+
+        req = urllib.request.Request(
+            "https://api.anthropic.com/v1/messages",
+            data=req_body,
+            headers={
+                "Content-Type": "application/json",
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                result = json.loads(resp.read())
+                reply = result.get("content", [{}])[0].get("text", "No response")
+                return {"reply": reply}
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode()[:200]
+            return {"reply": f"API error ({e.code}): {err_body}"}
+        except Exception as e:
+            return {"reply": f"Error: {str(e)[:100]}"}
 
     def _get_source_status(self):
         return {
