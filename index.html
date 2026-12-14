@@ -1373,6 +1373,8 @@ body {
   .results-panel { display: none !important; }
   .results-panel.mobile-active { display: flex !important; position: fixed; top: 48px; left: 0; right: 0; bottom: 56px; z-index: 998; overflow: hidden; }
   .results-content { padding: 16px !important; flex: 1; overflow-y: auto; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  #glossary-fab { display: block !important; }
   .bottom-nav {
     display: flex !important;
     position: fixed;
@@ -1386,6 +1388,7 @@ body {
     padding: 4px 0 env(safe-area-inset-bottom, 4px);
     justify-content: space-around;
   }
+  .bottom-nav { gap: 12px; padding: 8px 16px 12px; height: auto; }
   .bottom-nav-btn {
     display: flex;
     flex-direction: column;
@@ -1496,10 +1499,6 @@ body {
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="2" y="1.5" width="9" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 5h4M4.5 7.5h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
         Rate Range
       </button>
-      <button class="tab-btn" data-tab="margincalc" onclick="switchTab('margincalc')">
-        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="2" y="1.5" width="9" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 4h4M6.5 4v4M4.5 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        Margin Calc
-      </button>
       <button class="tab-btn" data-tab="callprep" onclick="switchTab('callprep')">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8 1.5v3.5h3.5M2.5 1.5h5.5l3.5 3.5v7a1 1 0 01-1 1h-8a1 1 0 01-1-1v-10a1 1 0 011-1z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Call Prep
@@ -1512,10 +1511,6 @@ body {
       <button class="tab-btn" data-tab="marketupdate" onclick="switchTab('marketupdate')">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 3h9M2 6.5h9M2 10h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
         Market Update
-      </button>
-      <button class="tab-btn" data-tab="mystats" onclick="switchTab('mystats')">
-        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="2" y="7" width="2" height="4" rx="0.5" fill="currentColor"/><rect x="5.5" y="4" width="2" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="1.5" width="2" height="9.5" rx="0.5" fill="currentColor"/></svg>
-        My Stats
       </button>
     </div>
     <div class="results-content">
@@ -1543,21 +1538,6 @@ body {
           </div>
           <!-- Brief Archive -->
           <div id="brief-archive" style="margin-top:16px;"></div>
-          <!-- Claude Chat -->
-          <div style="margin-top:16px;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;">
-            <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1C4.134 1 1 3.91 1 7.5c0 1.747.772 3.322 2.016 4.467L2.5 15l3.285-1.313C6.472 13.891 7.22 14 8 14c3.866 0 7-2.91 7-6.5S11.866 1 8 1z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span style="font-size:12px;font-weight:600;">Ask About the Market</span>
-              <span style="font-size:10px;color:var(--text-tertiary);margin-left:auto;">Powered by Claude</span>
-            </div>
-            <div id="chat-messages" style="height:200px;overflow-y:auto;padding:12px;"></div>
-            <div style="display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--border);">
-              <input type="text" id="chat-input" placeholder="Ask a freight question..." style="flex:1;padding:8px 12px;border:1px solid var(--border);border-radius:20px;font-size:12px;font-family:var(--sans);background:var(--surface);color:var(--text);" onkeydown="if(event.key==='Enter')sendChatMessage()">
-              <button onclick="sendChatMessage()" style="background:var(--accent);color:#fff;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M13 1L6 8M13 1l-4 12-3-5-5-3z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
-            </div>
-          </div>
           <!-- Brief Settings Panel -->
           <div style="margin-top:16px;">
             <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;color:var(--text-tertiary);">Focus Regions</div>
@@ -1647,6 +1627,30 @@ body {
       <!-- Spread Tab -->
       <div class="tab-content" id="tab-spread">
         <div id="spread-container">
+          <!-- Embedded Lane Search -->
+          <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:16px;">
+            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4" stroke="currentColor" stroke-width="1.3"/><path d="M9.5 9.5l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Quick Lane Lookup
+              <button class="info-btn" onclick="showInfo(event,'consensus_rpm')" style="margin-left:2px;">?</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:end;margin-bottom:8px;">
+              <div class="input-group"><label style="font-size:10px;">Origin</label><input type="text" id="spread-origin" placeholder="City, ST" style="font-size:12px;" value=""></div>
+              <button onclick="document.getElementById('spread-origin').value=[document.getElementById('spread-dest').value,document.getElementById('spread-dest').value=document.getElementById('spread-origin').value][0]" style="background:none;border:none;cursor:pointer;color:var(--text-tertiary);padding:0 2px 8px;" aria-label="Swap">⇄</button>
+              <div class="input-group"><label style="font-size:10px;">Destination</label><input type="text" id="spread-dest" placeholder="City, ST" style="font-size:12px;" value=""></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+              <div class="input-group"><label style="font-size:10px;">Equipment</label>
+                <select id="spread-equip-search" style="font-size:12px;"><option value="dry-van">Dry Van</option><option value="reefer">Reefer</option><option value="flatbed">Flatbed</option></select>
+              </div>
+              <button class="btn btn-primary" onclick="runSpreadLaneSearch()" id="spread-research-btn" style="height:36px;font-size:12px;align-self:end;">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="vertical-align:-1px;margin-right:3px;"><circle cx="5" cy="5" r="3.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 8l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                Research
+              </button>
+            </div>
+            <div id="spread-lane-result" style="font-size:11px;color:var(--text-secondary);"></div>
+          </div>
+
           <!-- Learning Context Banner -->
           <div style="background:linear-gradient(135deg,var(--accent-bg),transparent);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;display:flex;align-items:flex-start;gap:10px;">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:1px;"><circle cx="8" cy="8" r="7" stroke="var(--accent)" stroke-width="1.3"/><path d="M8 5v4M8 11h0" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -1770,105 +1774,6 @@ body {
         <div id="insights-data" style="display:none;"></div>
       </div>
       <!-- Margin Calc Tab -->
-      <div class="tab-content" id="tab-margincalc">
-        <div id="margincalc-container">
-          <div class="dw-section-title">
-            Margin Calculator
-            <button class="info-btn" onclick="showInfo(event,'margin_basics')" aria-label="Info about margins" style="margin-left:4px;">?</button>
-          </div>
-
-          <!-- Learning Context -->
-          <div style="background:linear-gradient(135deg,var(--accent-bg),transparent);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;display:flex;align-items:flex-start;gap:10px;">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:1px;"><circle cx="8" cy="8" r="7" stroke="var(--accent)" stroke-width="1.3"/><path d="M8 5v4M8 11h0" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
-            <div style="font-size:11px;line-height:1.5;color:var(--text-secondary);">
-              <strong>Quick math:</strong> You quote the customer $3,000, pay the carrier $2,600 → $400 gross margin (13.3%). At 25% commission, you earn <strong>$100</strong> per load. Nothing you type here is stored.
-            </div>
-          </div>
-
-          <!-- Mode Toggle -->
-          <div style="display:flex;gap:4px;margin-bottom:12px;">
-            <button class="btn btn-secondary mc-mode-btn active" data-mode="standard" onclick="setMcMode('standard')">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="vertical-align:-1px;margin-right:3px;"><rect x="1" y="1" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M4 6h4M6 4v4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-              Check Margin
-            </button>
-            <button class="btn btn-secondary mc-mode-btn" data-mode="target" onclick="setMcMode('target')">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="vertical-align:-1px;margin-right:3px;"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/><circle cx="6" cy="6" r="2" fill="currentColor"/></svg>
-              Solve for Rate
-            </button>
-          </div>
-
-          <!-- Standard Mode -->
-          <div id="mc-standard" class="calc-card" style="border-color:var(--green);border-width:1px;">
-            <div class="calc-row">
-              <label>Customer rate (revenue) <button class="info-btn" onclick="showInfo(event,'customer_quote')" style="margin-left:2px;">?</button></label>
-              <input type="number" id="mc-revenue" value="" placeholder="3000" step="50" oninput="calcMargin()">
-            </div>
-            <div class="calc-row">
-              <label>Carrier pay (cost) <button class="info-btn" onclick="showInfo(event,'carrier_target')" style="margin-left:2px;">?</button></label>
-              <input type="number" id="mc-cost" value="" placeholder="2800" step="50" oninput="calcMargin()">
-            </div>
-            <div class="calc-row">
-              <label>Miles (optional):</label>
-              <input type="number" id="mc-miles" value="" placeholder="921" step="10" oninput="calcMargin()">
-            </div>
-            <div class="calc-row">
-              <label>Commission % <button class="info-btn" onclick="showInfo(event,'commission_calc')" style="margin-left:2px;">?</button></label>
-              <input type="number" id="mc-comm" value="25" step="1" oninput="calcMargin()">
-            </div>
-            <div id="mc-result" class="calc-result" style="line-height:1.6;"></div>
-          </div>
-
-          <!-- Target Mode -->
-          <div id="mc-target" class="calc-card" style="display:none;border-color:var(--accent);border-width:1px;">
-            <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:10px;display:flex;align-items:center;gap:6px;">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/><circle cx="6" cy="6" r="2" fill="currentColor"/></svg>
-              Enter your target margin % and either cost or revenue — the calculator solves for the missing piece.
-            </div>
-            <div class="calc-row">
-              <label>Customer rate (revenue):</label>
-              <input type="number" id="mc-t-revenue" value="" placeholder="Leave blank to solve" step="50" oninput="calcTarget()">
-            </div>
-            <div class="calc-row">
-              <label>Carrier pay (cost):</label>
-              <input type="number" id="mc-t-cost" value="" placeholder="Leave blank to solve" step="50" oninput="calcTarget()">
-            </div>
-            <div class="calc-row">
-              <label>Target margin %:</label>
-              <input type="number" id="mc-t-margin" value="12" step="0.5" oninput="calcTarget()">
-            </div>
-            <div class="calc-row">
-              <label>Commission %:</label>
-              <input type="number" id="mc-t-comm" value="25" step="1" oninput="calcTarget()">
-            </div>
-            <div id="mc-t-result" class="calc-result" style="line-height:1.6;"></div>
-          </div>
-
-          <!-- Sensitivity Table -->
-          <div class="td-section" id="mc-sensitivity">
-            <div class="td-section-title">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 9l3-3 2 2 5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              Commission Sensitivity
-            </div>
-            <div id="mc-sensitivity-body" style="font-size:11px;"></div>
-          </div>
-
-          <!-- Learning: Margin Guide -->
-          <div style="margin-top:12px;padding:10px 14px;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);">
-            <div style="font-size:11px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1l1.5 3.5H11L8 7l1 3.5L6 8.5 3 10.5l1-3.5L1 4.5h3.5z" fill="var(--accent)" opacity="0.3" stroke="var(--accent)" stroke-width="0.8"/></svg>
-              Margin Quick Guide
-            </div>
-            <div style="font-size:10px;color:var(--text-tertiary);line-height:1.6;">
-              <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;">
-                <span style="color:var(--red);">Below 8%</span><span>Too thin — one accessorial wipes your profit</span>
-                <span style="color:var(--amber);">8–12%</span><span>Tight market range — competitive but risky</span>
-                <span style="color:var(--green);">12–16%</span><span>Sweet spot — healthy margin, still competitive</span>
-                <span style="color:var(--accent);">16%+</span><span>Premium — only sustainable with strong service value</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
       <!-- Call Prep Tab -->
       <div class="tab-content" id="tab-callprep">
         <div class="prep-section">
@@ -2008,116 +1913,59 @@ body {
         </div>
       </div>
       <!-- My Stats Tab -->
-      <div class="tab-content" id="tab-mystats">
-        <div id="mystats-container">
-          <div class="dw-section-title">
-            My Performance
-            <button class="info-btn" onclick="showInfo(event,'stats_tracking')" aria-label="Info about stats" style="margin-left:4px;">?</button>
-          </div>
-
-          <!-- Learning Context -->
-          <div style="background:linear-gradient(135deg,var(--accent-bg),transparent);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;display:flex;align-items:flex-start;gap:10px;">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:1px;"><circle cx="8" cy="8" r="7" stroke="var(--accent)" stroke-width="1.3"/><path d="M8 5v4M8 11h0" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
-            <div style="font-size:11px;line-height:1.5;color:var(--text-secondary);">
-              Track your weekly activity to find your conversion sweet spots. <strong>Focus on quote-to-close ratio</strong> — that's where the real signal is. Numbers only, no customer or lane data stored.
-            </div>
-          </div>
-
-          <!-- Stats Summary Tiles -->
-          <div class="dw-tiles" id="stats-tiles" style="grid-template-columns:repeat(2,1fr);margin-bottom:16px;"></div>
-
-          <!-- Weekly Entry -->
-          <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:16px;">
-            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-              Log This Week
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-              <div class="input-group"><label style="font-size:10px;">Week of</label><input type="date" id="ms-week" style="font-size:11px;"></div>
-              <div class="input-group"><label style="font-size:10px;">Calls Made</label><input type="number" id="ms-calls" min="0" placeholder="0" style="font-size:12px;"></div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-              <div class="input-group"><label style="font-size:10px;">Quotes Sent</label><input type="number" id="ms-quotes" min="0" placeholder="0" style="font-size:12px;"></div>
-              <div class="input-group"><label style="font-size:10px;">Loads Closed</label><input type="number" id="ms-loads" min="0" placeholder="0" style="font-size:12px;"></div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-              <div class="input-group"><label style="font-size:10px;">Gross Margin $ <button class="info-btn" onclick="showInfo(event,'margin_basics')" style="margin-left:2px;">?</button></label><input type="number" id="ms-margin" min="0" step="1" placeholder="0" style="font-size:12px;"></div>
-              <div class="input-group"><label style="font-size:10px;">Commission $ <button class="info-btn" onclick="showInfo(event,'commission_calc')" style="margin-left:2px;">?</button></label><input type="number" id="ms-commission" min="0" step="0.01" placeholder="0" style="font-size:12px;"></div>
-            </div>
-            <button class="btn btn-primary" onclick="addStatEntry()" style="width:100%;font-size:12px;">Save Week</button>
-          </div>
-
-          <!-- Conversion Ratios Card -->
-          <div id="stats-ratios" style="display:none;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;">
-            <div style="font-size:11px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/><path d="M6 3v3l2 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-              Your Conversion Funnel
-            </div>
-            <div id="stats-funnel" style="font-size:11px;"></div>
-          </div>
-
-          <!-- Stats Chart -->
-          <div class="dw-chart-wrap">
-            <div class="dw-ranges" id="ms-ranges">
-              <button class="active" onclick="setStatsRange('1M')">1M</button>
-              <button onclick="setStatsRange('3M')">3M</button>
-              <button onclick="setStatsRange('6M')">6M</button>
-              <button onclick="setStatsRange('All')">All</button>
-            </div>
-            <div class="dw-chart" id="stats-chart" style="height:260px;"></div>
-          </div>
-
-          <!-- Blotter Summary -->
-          <div id="stats-blotter" style="margin-top:16px;"></div>
-
-          <!-- Stats History Table -->
-          <div id="stats-history" style="margin-top:16px;"></div>
-
-          <!-- Learning: Benchmarks -->
-          <div style="margin-top:12px;padding:10px 14px;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);">
-            <div style="font-size:11px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1l1.5 3.5H11L8 7l1 3.5L6 8.5 3 10.5l1-3.5L1 4.5h3.5z" fill="var(--accent)" opacity="0.3" stroke="var(--accent)" stroke-width="0.8"/></svg>
-              Industry Benchmarks (General Freight Brokerage)
-            </div>
-            <div style="font-size:10px;color:var(--text-tertiary);line-height:1.6;">
-              <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;">
-                <span style="font-weight:600;">Daily calls</span><span>80–120+ (more early on while building pipeline)</span>
-                <span style="font-weight:600;">Quote rate</span><span>15–25% of calls should convert to quotes</span>
-                <span style="font-weight:600;">Close rate</span><span>15–25% of quotes should close (3–5 loads/day)</span>
-                <span style="font-weight:600;">Avg margin/load</span><span>$200–$400 gross margin per load</span>
-                <span style="font-weight:600;">Monthly target</span><span>60–100+ loads to build a solid book</span>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Mobile Bottom Nav -->
+<!-- Mobile Bottom Nav — Two floating buttons + glossary -->
 <nav class="bottom-nav" style="display:none;">
-  <button class="bottom-nav-btn active" data-tab="market" onclick="switchTab('market')">
-    <svg viewBox="0 0 20 20" fill="none"><path d="M2 16l5-7 3.5 3 7.5-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    Market
+  <button class="bottom-nav-btn active" data-tab="market" onclick="switchTab('market')" style="flex:1;">
+    <svg viewBox="0 0 20 20" fill="none" style="width:24px;height:24px;"><path d="M2 16l5-7 3.5 3 7.5-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Market Watch
   </button>
-  <button class="bottom-nav-btn" data-tab="lane" onclick="switchTab('lane')">
-    <svg viewBox="0 0 20 20" fill="none"><circle cx="8" cy="8" r="5" stroke="currentColor" stroke-width="1.4"/><path d="M12 12l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    Lane
-  </button>
-  <button class="bottom-nav-btn" data-tab="spread" onclick="switchTab('spread')">
-    <svg viewBox="0 0 20 20" fill="none"><path d="M2 13l4-3 3 2 3-4 5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 8l4 1.5 3-3.5 3 1.5 5-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
-    Spread
-  </button>
-  <button class="bottom-nav-btn" data-tab="margincalc" onclick="switchTab('margincalc')">
-    <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="2" width="14" height="16" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M7 6h6M10 6v6M7 14h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-    Margin
-  </button>
-  <button class="bottom-nav-btn" data-tab="mystats" onclick="switchTab('mystats')">
-    <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="11" width="3" height="6" rx="0.75" fill="currentColor"/><rect x="8.5" y="7" width="3" height="10" rx="0.75" fill="currentColor"/><rect x="14" y="3" width="3" height="14" rx="0.75" fill="currentColor"/></svg>
-    Stats
+  <button class="bottom-nav-btn" data-tab="spread" onclick="switchTab('spread')" style="flex:1;">
+    <svg viewBox="0 0 20 20" fill="none" style="width:24px;height:24px;"><path d="M2 13l4-3 3 2 3-4 5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 8l4 1.5 3-3.5 3 1.5 5-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
+    Spread & Lanes
   </button>
 </nav>
+
+<!-- Floating Glossary Button -->
+<button id="glossary-fab" onclick="openGlossary()" style="display:none;position:fixed;bottom:76px;right:16px;width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(37,99,235,0.4);z-index:1001;font-size:18px;font-weight:700;transition:transform 0.2s;" aria-label="Open glossary">
+  ?
+</button>
+
+<!-- Glossary State Machine Overlay -->
+<div id="glossary-overlay" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);" onclick="if(event.target===this)closeGlossary()">
+  <div id="glossary-panel" style="position:absolute;bottom:0;left:0;right:0;max-height:85vh;background:var(--surface);border-radius:16px 16px 0 0;overflow:hidden;display:flex;flex-direction:column;animation:slideUp 0.3s ease;">
+    <div style="padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);">
+      <div style="font-size:14px;font-weight:600;">Freight Reference</div>
+      <button onclick="closeGlossary()" style="background:none;border:none;color:var(--text-tertiary);cursor:pointer;font-size:20px;padding:4px 8px;">×</button>
+    </div>
+    <div style="padding:8px 16px;">
+      <input type="text" id="glossary-search" placeholder="Search terms, acronyms, concepts..." oninput="filterGlossary(this.value)" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-raised);color:var(--text);font-size:13px;outline:none;">
+    </div>
+    <div id="glossary-results" style="flex:1;overflow-y:auto;padding:0 16px 16px;"></div>
+  </div>
+</div>
+
+<!-- Welcome Brief Popup -->
+<div id="welcome-popup" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);" onclick="if(event.target===this)closeWelcome()">
+  <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:calc(100% - 32px);max-width:400px;max-height:80vh;background:var(--surface);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;">
+    <div style="padding:14px 16px;background:linear-gradient(135deg,var(--navy),var(--navy-light));color:#fff;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-size:14px;font-weight:600;">Good Morning</div>
+        <div style="font-size:11px;opacity:0.7;" id="welcome-date"></div>
+      </div>
+      <button onclick="closeWelcome()" style="background:none;border:none;color:rgba(255,255,255,0.7);cursor:pointer;font-size:18px;">×</button>
+    </div>
+    <div id="welcome-body" style="padding:14px 16px;overflow-y:auto;flex:1;font-size:12px;line-height:1.6;"></div>
+    <div style="padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:8px;">
+      <button onclick="closeWelcome()" class="btn btn-primary" style="flex:1;font-size:12px;">Start Exploring</button>
+      <button onclick="closeWelcome();openGlossary()" class="btn btn-secondary" style="font-size:12px;">Open Glossary</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const API_BASE = location.port === '8080' ? '' : '';
@@ -2453,7 +2301,6 @@ function switchTab(tab) {
       setTimeout(() => { const c = document.getElementById('spread-chart'); if (c) { spChart.applyOptions({ width: c.clientWidth }); if (typeof spSpreadChart !== 'undefined' && spSpreadChart) spSpreadChart.applyOptions({ width: c.clientWidth }); } }, 50);
     }
   }
-  if (tab !== 'margincalc' && typeof clearMarginCalc === 'function') clearMarginCalc();
 }
 
 function addStep(feed, icon, title, detail) {
@@ -3278,103 +3125,7 @@ calcDeadhead();
 calcQuickPay();
 // --- Margin Calculator ---
 
-function setMcMode(mode) {
-  document.querySelectorAll('.mc-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-  document.getElementById('mc-standard').style.display = mode === 'standard' ? '' : 'none';
-  document.getElementById('mc-target').style.display = mode === 'target' ? '' : 'none';
-}
 
-function clearMarginCalc() {
-  ['mc-revenue','mc-cost','mc-miles'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  ['mc-t-revenue','mc-t-cost'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  const r = document.getElementById('mc-result'); if (r) r.innerHTML = '';
-  const tr = document.getElementById('mc-t-result'); if (tr) tr.innerHTML = '';
-  const sb = document.getElementById('mc-sensitivity-body'); if (sb) sb.innerHTML = '';
-}
-
-function calcMargin() {
-  const revenue = parseFloat(document.getElementById('mc-revenue').value);
-  const cost = parseFloat(document.getElementById('mc-cost').value);
-  const miles = parseFloat(document.getElementById('mc-miles').value) || 0;
-  const commPct = parseFloat(document.getElementById('mc-comm').value) || 25;
-  const el = document.getElementById('mc-result');
-
-  if (isNaN(revenue) || isNaN(cost)) { el.innerHTML = ''; renderSensitivity(NaN, commPct); return; }
-
-  const margin = revenue - cost;
-  const marginPct = revenue > 0 ? ((margin / revenue) * 100).toFixed(1) : '0.0';
-  const commission = margin * (commPct / 100);
-  const color = margin > 0 ? 'var(--green)' : margin < 0 ? 'var(--red)' : 'var(--text)';
-
-  let milesLine = '';
-  if (miles > 0) {
-    milesLine = `<div style="font-size:10px;color:var(--text-secondary);margin-top:4px;">Revenue/mi: $${(revenue / miles).toFixed(2)} · Cost/mi: $${(cost / miles).toFixed(2)} · Margin/mi: $${(margin / miles).toFixed(2)}</div>`;
-  }
-
-  el.innerHTML = `
-    <div>Gross margin: <strong style="color:${color}">$${margin.toLocaleString()}</strong> (${marginPct}%)</div>
-    <div>My commission (${commPct}%): <strong style="color:${color}">$${commission.toFixed(2)}</strong></div>
-    ${milesLine}
-  `;
-
-  renderSensitivity(revenue, commPct);
-}
-
-function calcTarget() {
-  const revenue = parseFloat(document.getElementById('mc-t-revenue').value);
-  const cost = parseFloat(document.getElementById('mc-t-cost').value);
-  const targetPct = parseFloat(document.getElementById('mc-t-margin').value) || 12;
-  const commPct = parseFloat(document.getElementById('mc-t-comm').value) || 25;
-  const el = document.getElementById('mc-t-result');
-
-  if (!isNaN(revenue) && isNaN(cost)) {
-    const maxCost = revenue * (1 - targetPct / 100);
-    const margin = revenue - maxCost;
-    const commission = margin * (commPct / 100);
-    el.innerHTML = `
-      <div>Max carrier pay: <strong style="color:var(--accent);">$${Math.round(maxCost).toLocaleString()}</strong></div>
-      <div>Gross margin: $${Math.round(margin).toLocaleString()} (${targetPct}%) · Commission: $${commission.toFixed(2)}</div>
-    `;
-  } else if (isNaN(revenue) && !isNaN(cost)) {
-    const minRevenue = cost / (1 - targetPct / 100);
-    const margin = minRevenue - cost;
-    const commission = margin * (commPct / 100);
-    el.innerHTML = `
-      <div>Min customer rate: <strong style="color:var(--accent);">$${Math.round(minRevenue).toLocaleString()}</strong></div>
-      <div>Gross margin: $${Math.round(margin).toLocaleString()} (${targetPct}%) · Commission: $${commission.toFixed(2)}</div>
-    `;
-  } else if (!isNaN(revenue) && !isNaN(cost)) {
-    const margin = revenue - cost;
-    const actualPct = revenue > 0 ? ((margin / revenue) * 100).toFixed(1) : '0.0';
-    const commission = margin * (commPct / 100);
-    const color = parseFloat(actualPct) >= targetPct ? 'var(--green)' : 'var(--red)';
-    el.innerHTML = `
-      <div>Actual margin: <strong style="color:${color}">${actualPct}%</strong> (target: ${targetPct}%)</div>
-      <div>Gross: $${margin.toLocaleString()} · Commission: $${commission.toFixed(2)}</div>
-      <div style="font-size:10px;color:${color};margin-top:4px;">${parseFloat(actualPct) >= targetPct ? 'Meets target' : 'Below target — adjust pricing'}</div>
-    `;
-  } else {
-    el.innerHTML = '';
-  }
-}
-
-function renderSensitivity(revenue, commPct) {
-  const body = document.getElementById('mc-sensitivity-body');
-  if (isNaN(revenue) || revenue <= 0) { body.innerHTML = ''; return; }
-
-  const margins = [8, 10, 12, 15, 18];
-  let html = '<table style="width:100%;border-collapse:collapse;font-size:11px;"><tr><th style="text-align:left;padding:4px 6px;font-size:9px;color:var(--text-tertiary);">Margin %</th><th style="text-align:right;padding:4px 6px;font-size:9px;color:var(--text-tertiary);">Gross $</th><th style="text-align:right;padding:4px 6px;font-size:9px;color:var(--text-tertiary);">Max Carrier</th><th style="text-align:right;padding:4px 6px;font-size:9px;color:var(--text-tertiary);">Commission</th></tr>';
-  margins.forEach(m => {
-    const gross = revenue * (m / 100);
-    const maxCarrier = revenue - gross;
-    const comm = gross * (commPct / 100);
-    html += `<tr style="border-bottom:1px solid var(--border-subtle);"><td style="padding:4px 6px;">${m}%</td><td style="text-align:right;padding:4px 6px;font-family:var(--mono);">$${Math.round(gross).toLocaleString()}</td><td style="text-align:right;padding:4px 6px;font-family:var(--mono);">$${Math.round(maxCarrier).toLocaleString()}</td><td style="text-align:right;padding:4px 6px;font-family:var(--mono);color:var(--green);">$${comm.toFixed(0)}</td></tr>`;
-  });
-  html += '</table>';
-  body.innerHTML = html;
-}
-
-function calcEarnings() { calcMargin(); }
 
 // Auto-populate fuel price from live data if available
 if (serverAvailable) {
@@ -4307,155 +4058,144 @@ function copyMarketUpdate() {
 
 // === MY STATS ===
 const MS_KEY = 'lmw_my_stats';
-let msChart = null, msCallsSeries = null, msLoadsSeries = null;
-let msRange = '1M';
 
-function getStats() { return JSON.parse(localStorage.getItem(MS_KEY) || '[]'); }
-function saveStats(s) { localStorage.setItem(MS_KEY, JSON.stringify(s)); }
 
-function addStatEntry() {
-  const week = document.getElementById('ms-week').value;
-  const calls = parseInt(document.getElementById('ms-calls').value) || 0;
-  const quotes = parseInt(document.getElementById('ms-quotes').value) || 0;
-  const loads = parseInt(document.getElementById('ms-loads').value) || 0;
-  const margin = parseFloat(document.getElementById('ms-margin').value) || 0;
-  const commission = parseFloat(document.getElementById('ms-commission').value) || 0;
-  if (!week) return alert('Select a week.');
-  const stats = getStats();
-  const existing = stats.findIndex(s => s.week === week);
-  const entry = { week, calls, quotes, loads, margin, commission, created: new Date().toISOString() };
-  if (existing >= 0) stats[existing] = entry; else stats.push(entry);
-  stats.sort((a, b) => a.week.localeCompare(b.week));
-  saveStats(stats);
-  document.getElementById('ms-calls').value = '';
-  document.getElementById('ms-quotes').value = '';
-  document.getElementById('ms-loads').value = '';
-  document.getElementById('ms-margin').value = '';
-  document.getElementById('ms-commission').value = '';
-  renderStats();
+// === GLOSSARY STATE MACHINE ===
+const GLOSSARY_INDEX = Object.entries(GLOSSARY).map(([key, entry]) => ({
+  key,
+  title: entry.title,
+  base: entry.base,
+  formula: entry.formula || null,
+  searchText: `${entry.title} ${entry.base} ${key}`.toLowerCase(),
+  tab: glossaryTab(key),
+}));
+
+function glossaryTab(key) {
+  const marketKeys = ['ulsd_futures','wti_crude','brent_crude','crack_spread','economic_indicators'];
+  const spreadKeys = ['spread_tracking','spot_rate','contract_rate','consensus_rpm','linehaul','fuel_surcharge','capacity','rate_prediction','market_avg','p10','p25','p50','p75','p90'];
+  if (marketKeys.includes(key)) return { name: 'Market Watch', tab: 'market' };
+  if (spreadKeys.includes(key)) return { name: 'Spread & Lanes', tab: 'spread' };
+  return { name: 'General', tab: null };
 }
 
-function deleteStatEntry(week) {
-  saveStats(getStats().filter(s => s.week !== week));
-  renderStats();
+function openGlossary() {
+  document.getElementById('glossary-overlay').style.display = 'block';
+  document.getElementById('glossary-search').value = '';
+  filterGlossary('');
+  setTimeout(() => document.getElementById('glossary-search').focus(), 100);
 }
 
-function renderStatsTiles() {
-  const stats = getStats();
-  const last4 = stats.slice(-4);
-  const totCalls = last4.reduce((s, e) => s + e.calls, 0);
-  const totQuotes = last4.reduce((s, e) => s + e.quotes, 0);
-  const totLoads = last4.reduce((s, e) => s + e.loads, 0);
-  const totComm = last4.reduce((s, e) => s + e.commission, 0);
-  const period = last4.length ? `Last ${last4.length} wk${last4.length > 1 ? 's' : ''}` : 'No data';
-  document.getElementById('stats-tiles').innerHTML = [
-    { label: 'Calls', value: totCalls, sub: period },
-    { label: 'Quotes', value: totQuotes, sub: totCalls ? (totQuotes / totCalls * 100).toFixed(0) + '% conv' : '—' },
-    { label: 'Loads', value: totLoads, sub: totQuotes ? (totLoads / totQuotes * 100).toFixed(0) + '% close' : '—' },
-    { label: 'Commission', value: '$' + totComm.toLocaleString('en-US', { minimumFractionDigits: 0 }), sub: period },
-  ].map(t => `<div class="dw-tile"><div class="dw-tile-label">${t.label}</div><div class="dw-tile-price">${t.value}</div><div style="font-size:10px;color:var(--text-tertiary);">${t.sub}</div></div>`).join('');
+function closeGlossary() {
+  document.getElementById('glossary-overlay').style.display = 'none';
 }
 
-function renderStatsHistory() {
-  const stats = getStats();
-  const el = document.getElementById('stats-history');
-  if (!stats.length) { el.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text-tertiary);font-size:12px;">No stats yet. Log your first week above.</div>'; return; }
-  el.innerHTML = `<table class="rate-table" style="font-size:11px;">
-    <thead><tr><th>Week</th><th>Calls</th><th>Quotes</th><th>Loads</th><th>Margin</th><th>Commission</th><th>Close %</th><th></th></tr></thead>
-    <tbody>${stats.slice().reverse().slice(0, 12).map(s => {
-      const closeRate = s.quotes ? (s.loads / s.quotes * 100).toFixed(0) + '%' : '—';
-      return `<tr><td>${s.week}</td><td>${s.calls}</td><td>${s.quotes}</td><td>${s.loads}</td>
-        <td>$${(s.margin || 0).toLocaleString()}</td><td>$${s.commission.toLocaleString()}</td><td>${closeRate}</td>
-        <td><button onclick="deleteStatEntry('${s.week}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;">×</button></td></tr>`;
-    }).join('')}</tbody></table>`;
-}
-
-function renderBlotter() {
-  const stats = getStats();
-  const el = document.getElementById('stats-blotter');
-  if (!stats.length) { el.innerHTML = ''; return; }
-
-  const now = new Date();
-  const weekAgo = new Date(now); weekAgo.setDate(weekAgo.getDate() - 7);
-  const monthAgo = new Date(now); monthAgo.setMonth(monthAgo.getMonth() - 1);
-  const yearStart = now.getFullYear() + '-01-01';
-
-  const thisWeek = stats.filter(s => new Date(s.week) >= weekAgo);
-  const thisMonth = stats.filter(s => new Date(s.week) >= monthAgo);
-  const ytd = stats.filter(s => s.week >= yearStart);
-
-  function sum(arr, key) { return arr.reduce((s, e) => s + (e[key] || 0), 0); }
-  function row(label, arr) {
-    const loads = sum(arr, 'loads');
-    const quotes = sum(arr, 'quotes');
-    const margin = sum(arr, 'margin');
-    const comm = sum(arr, 'commission');
-    const closeRate = quotes ? (loads / quotes * 100).toFixed(0) + '%' : '—';
-    const avgMargin = loads ? '$' + Math.round(margin / loads).toLocaleString() : '—';
-    return `<tr><td style="font-weight:600;">${label}</td><td>${sum(arr, 'calls')}</td><td>${quotes}</td><td>${loads}</td><td>${closeRate}</td><td>${avgMargin}</td><td style="color:var(--green);">$${comm.toLocaleString()}</td></tr>`;
+function filterGlossary(query) {
+  const q = query.toLowerCase().trim();
+  const results = q ? GLOSSARY_INDEX.filter(g => g.searchText.includes(q)) : GLOSSARY_INDEX;
+  const el = document.getElementById('glossary-results');
+  if (!results.length) {
+    el.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-tertiary);font-size:12px;">No matching terms found.</div>';
+    return;
   }
-
-  el.innerHTML = `
-    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;color:var(--text-tertiary);">Blotter Summary</div>
-    <table class="rate-table" style="font-size:11px;">
-      <thead><tr><th>Period</th><th>Calls</th><th>Quotes</th><th>Loads</th><th>Close %</th><th>Avg Margin/Load</th><th>Commission</th></tr></thead>
-      <tbody>
-        ${row('This Week', thisWeek)}
-        ${row('This Month', thisMonth)}
-        ${row('YTD', ytd)}
-      </tbody>
-    </table>`;
+  el.innerHTML = results.map(g => {
+    const linkBtn = g.tab.tab ? `<button onclick="closeGlossary();switchTab('${g.tab.tab}')" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:10px;padding:0;">Go to ${g.tab.name} →</button>` : '';
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--border-subtle);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+        <div style="font-size:12px;font-weight:600;color:var(--text);">${g.title}</div>
+        ${linkBtn}
+      </div>
+      <div style="font-size:11px;color:var(--text-secondary);line-height:1.5;">${g.base.slice(0, 180)}${g.base.length > 180 ? '...' : ''}</div>
+      ${g.formula ? `<div style="font-size:10px;color:var(--accent);margin-top:4px;font-family:var(--mono);">${g.formula}</div>` : ''}
+    </div>`;
+  }).join('');
 }
 
-function setStatsRange(range) {
-  msRange = range;
-  document.querySelectorAll('#ms-ranges button').forEach(b => b.classList.toggle('active', b.textContent === range));
-  updateStatsChart();
+// === WELCOME POPUP (Brief Snapshot) ===
+function showWelcomePopup() {
+  const dismissed = sessionStorage.getItem('lmw_welcome_dismissed');
+  if (dismissed) return;
+  const el = document.getElementById('welcome-popup');
+  document.getElementById('welcome-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const body = document.getElementById('welcome-body');
+  body.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text-tertiary);">Loading market snapshot...</div>';
+  el.style.display = 'block';
+  fetch('/api/brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    .then(r => r.json())
+    .then(data => {
+      const html = data.brief_html || data.html || '';
+      if (html) {
+        body.innerHTML = html;
+      } else {
+        body.innerHTML = buildQuickSnapshot();
+      }
+    })
+    .catch(() => { body.innerHTML = buildQuickSnapshot(); });
 }
 
-function initStatsChart() {
-  const container = document.getElementById('stats-chart');
-  if (!container || typeof LightweightCharts === 'undefined') return;
-  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  msChart = LightweightCharts.createChart(container, {
-    width: container.clientWidth, height: 260,
-    layout: { background: { type: 'solid', color: 'transparent' }, textColor: isDark ? '#9aa5b8' : '#5a6577' },
-    grid: { vertLines: { color: isDark ? '#1e2a3d' : '#eef1f5' }, horzLines: { color: isDark ? '#1e2a3d' : '#eef1f5' } },
-    rightPriceScale: { borderVisible: false },
-    timeScale: { borderVisible: false },
-  });
-  msCallsSeries = msChart.addHistogramSeries({ color: 'rgba(37,99,235,0.6)', title: 'Calls' });
-  msLoadsSeries = msChart.addLineSeries({ color: '#10b981', lineWidth: 2, title: 'Loads' });
-  updateStatsChart();
-  new ResizeObserver(() => msChart?.applyOptions({ width: container.clientWidth })).observe(container);
+function buildQuickSnapshot() {
+  return `<div style="font-size:12px;line-height:1.6;color:var(--text-secondary);">
+    <div style="font-weight:600;color:var(--accent);margin-bottom:6px;">Welcome to Logistics Market Watch</div>
+    <p>Your personal freight market learning tool. Here's what you can do:</p>
+    <ul style="padding-left:16px;margin:8px 0;">
+      <li><strong>Market Watch</strong> — Live diesel, crude prices, economic indicators</li>
+      <li><strong>Spread & Lanes</strong> — Track spot vs contract rates, research lanes</li>
+      <li><strong>Glossary (?)</strong> — Look up any freight term instantly</li>
+    </ul>
+    <p style="font-size:11px;color:var(--text-tertiary);">Tap the <strong>?</strong> button anytime to search freight terms.</p>
+  </div>`;
 }
 
-function updateStatsChart() {
-  if (!msCallsSeries) return;
-  const stats = getStats();
-  const rangeDays = { '1M': 30, '3M': 90, '6M': 180, 'All': 99999 }[msRange] || 30;
-  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - rangeDays);
-  const filtered = stats.filter(s => new Date(s.week) >= cutoff);
-  msCallsSeries.setData(filtered.map(s => ({ time: s.week, value: s.calls, color: 'rgba(37,99,235,0.6)' })));
-  msLoadsSeries.setData(filtered.map(s => ({ time: s.week, value: s.loads })));
-  if (filtered.length) msChart.timeScale().fitContent();
+function closeWelcome() {
+  document.getElementById('welcome-popup').style.display = 'none';
+  sessionStorage.setItem('lmw_welcome_dismissed', '1');
 }
 
-function renderStats() {
-  renderStatsTiles();
-  renderBlotter();
-  renderStatsHistory();
-  updateStatsChart();
+// === SPREAD LANE SEARCH ===
+async function runSpreadLaneSearch() {
+  const origin = document.getElementById('spread-origin').value.trim();
+  const dest = document.getElementById('spread-dest').value.trim();
+  const equip = document.getElementById('spread-equip-search').value;
+  if (!origin || !dest) { document.getElementById('spread-lane-result').innerHTML = '<span style="color:var(--amber);">Enter both origin and destination.</span>'; return; }
+  const btn = document.getElementById('spread-research-btn');
+  btn.disabled = true; btn.textContent = 'Searching...';
+  document.getElementById('spread-lane-result').innerHTML = '<span style="color:var(--text-tertiary);">Researching lane...</span>';
+  try {
+    const r = await fetch(`/api/research?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&equipment=${equip}`);
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    const rpm = data.rates?.all_in_rpm || data.totalRPM || '—';
+    const miles = data.lane?.miles || data.miles || '—';
+    const linehaul = data.rates?.total_linehaul || data.linehaul || '—';
+    const fuel = data.rates?.total_fuel || data.fuelTotal || '—';
+    const cap = data.capacity?.market || data.capacity || '—';
+    document.getElementById('spread-lane-result').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+        <div style="background:var(--bg);padding:8px 10px;border-radius:var(--radius-sm);">
+          <div style="font-size:9px;text-transform:uppercase;color:var(--text-tertiary);">RPM (All-in)</div>
+          <div style="font-size:16px;font-weight:700;color:var(--green);font-family:var(--mono);">$${typeof rpm === 'number' ? rpm.toFixed(2) : rpm}</div>
+        </div>
+        <div style="background:var(--bg);padding:8px 10px;border-radius:var(--radius-sm);">
+          <div style="font-size:9px;text-transform:uppercase;color:var(--text-tertiary);">Distance</div>
+          <div style="font-size:16px;font-weight:700;font-family:var(--mono);">${miles} mi</div>
+        </div>
+        <div style="background:var(--bg);padding:8px 10px;border-radius:var(--radius-sm);">
+          <div style="font-size:9px;text-transform:uppercase;color:var(--text-tertiary);">Linehaul</div>
+          <div style="font-size:14px;font-weight:600;font-family:var(--mono);">$${typeof linehaul === 'number' ? linehaul.toLocaleString() : linehaul}</div>
+        </div>
+        <div style="background:var(--bg);padding:8px 10px;border-radius:var(--radius-sm);">
+          <div style="font-size:9px;text-transform:uppercase;color:var(--text-tertiary);">Capacity</div>
+          <div style="font-size:14px;font-weight:600;color:${cap === 'tight' ? 'var(--red)' : cap === 'loose' ? 'var(--green)' : 'var(--text)'};">${cap}</div>
+        </div>
+      </div>`;
+  } catch (e) {
+    document.getElementById('spread-lane-result').innerHTML = `<span style="color:var(--red);">Research failed: ${e.message}</span>`;
+  } finally {
+    btn.disabled = false; btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="vertical-align:-1px;margin-right:3px;"><circle cx="5" cy="5" r="3.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 8l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> Research';
+  }
 }
 
-function initMyStats() {
-  document.getElementById('ms-week').value = new Date().toISOString().slice(0, 10);
-  renderStatsTiles();
-  renderBlotter();
-  renderStatsHistory();
-  setTimeout(initStatsChart, 300);
-}
-initMyStats();
+// Show welcome popup on first visit
+setTimeout(showWelcomePopup, 800);
 
 // === RATE RANGE (Step 7) ===
 function calcRateRange() {
@@ -4673,39 +4413,6 @@ setTimeout(addLearningButtons, 500);
   updateCountdown();
   setInterval(updateCountdown, 1000);
 })();
-
-// === CLAUDE CHATBOT ===
-let chatHistory = [];
-
-async function sendChatMessage() {
-  const input = document.getElementById('chat-input');
-  const msg = input.value.trim();
-  if (!msg) return;
-  input.value = '';
-  const chatBody = document.getElementById('chat-messages');
-  chatBody.innerHTML += `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><div style="background:var(--accent);color:#fff;padding:8px 12px;border-radius:12px 12px 2px 12px;font-size:12px;max-width:80%;line-height:1.5;">${escapeHtml(msg)}</div></div>`;
-  chatBody.scrollTop = chatBody.scrollHeight;
-  const typingId = 'typing-' + Date.now();
-  chatBody.innerHTML += `<div id="${typingId}" style="display:flex;margin-bottom:8px;"><div style="background:var(--surface-raised);border:1px solid var(--border);padding:8px 12px;border-radius:12px 12px 12px 2px;font-size:12px;color:var(--text-tertiary);">Thinking...</div></div>`;
-  chatBody.scrollTop = chatBody.scrollHeight;
-  chatHistory.push({ role: 'user', content: msg });
-  try {
-    const r = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: chatHistory }),
-    });
-    const data = await r.json();
-    const reply = data.reply || 'Sorry, I could not get a response. Make sure ANTHROPIC_API_KEY is set.';
-    chatHistory.push({ role: 'assistant', content: reply });
-    const el = document.getElementById(typingId);
-    if (el) el.innerHTML = `<div style="background:var(--surface-raised);border:1px solid var(--border);padding:8px 12px;border-radius:12px 12px 12px 2px;font-size:12px;max-width:85%;line-height:1.6;color:var(--text);">${reply}</div>`;
-  } catch {
-    const el = document.getElementById(typingId);
-    if (el) el.innerHTML = `<div style="background:var(--red-bg);border:1px solid var(--border);padding:8px 12px;border-radius:12px 12px 12px 2px;font-size:12px;color:var(--red);">Could not reach the server. Try again later.</div>`;
-  }
-  chatBody.scrollTop = chatBody.scrollHeight;
-}
 
 function escapeHtml(s) {
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
