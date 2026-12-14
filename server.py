@@ -36,7 +36,7 @@ if env_path.exists():
                     os.environ[key] = val
 
 from services import doe_fuel, spot_rates, market_rates, rate_prediction, market_indices, fmcsa, routes
-from services import weather, morning_brief, fred
+from services import weather, morning_brief, fred, rate_scraper
 
 PORT = int(os.environ.get("PORT", 8080))
 STATIC_DIR = Path(__file__).parent
@@ -96,6 +96,23 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
                 self._json_response(200, result)
             except Exception as e:
                 self._json_response(500, {"error": str(e)})
+        elif path == "/api/auto-rates":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                body = json.loads(self.rfile.read(length)) if length else {}
+                spot = body.get("spot")
+                if not spot:
+                    self._json_response(400, {"error": "spot rate required"})
+                    return
+                result = rate_scraper.submit_rates(
+                    spot=spot,
+                    contract=body.get("contract"),
+                    diesel=body.get("diesel"),
+                    source=body.get("source", "manual"),
+                )
+                self._json_response(200, result)
+            except Exception as e:
+                self._json_response(500, {"error": str(e)})
         else:
             self._json_response(404, {"error": "Not found"})
 
@@ -134,6 +151,8 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
                 result = fred.get_crude_prices()
             elif path == "/api/indicators":
                 result = fred.get_economic_indicators()
+            elif path == "/api/auto-rates":
+                result = rate_scraper.get_rates()
             elif path == "/api/health":
                 result = {"status": "ok", "version": "1.0.0"}
             else:

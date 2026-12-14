@@ -1690,6 +1690,32 @@ body {
             </div>
           </div>
 
+          <!-- Trend & Market Context Card -->
+          <div id="spread-trend-card" style="display:none;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <span id="trend-icon" style="font-size:28px;line-height:1;"></span>
+              <div>
+                <div id="trend-label" style="font-size:13px;font-weight:600;color:var(--text-primary);"></div>
+                <div id="trend-detail" style="font-size:11px;color:var(--text-secondary);"></div>
+              </div>
+            </div>
+            <div id="trend-spread-row" style="display:flex;gap:12px;margin-bottom:8px;">
+              <div style="flex:1;text-align:center;padding:6px;background:var(--surface);border-radius:var(--radius-sm);">
+                <div style="font-size:9px;color:var(--text-tertiary);text-transform:uppercase;">Spot</div>
+                <div id="trend-spot-val" style="font-size:16px;font-weight:700;font-family:var(--mono);"></div>
+              </div>
+              <div style="flex:1;text-align:center;padding:6px;background:var(--surface);border-radius:var(--radius-sm);">
+                <div style="font-size:9px;color:var(--text-tertiary);text-transform:uppercase;">Contract</div>
+                <div id="trend-contract-val" style="font-size:16px;font-weight:700;font-family:var(--mono);"></div>
+              </div>
+              <div style="flex:1;text-align:center;padding:6px;background:var(--surface);border-radius:var(--radius-sm);">
+                <div style="font-size:9px;color:var(--text-tertiary);text-transform:uppercase;">Spread</div>
+                <div id="trend-spread-val" style="font-size:16px;font-weight:700;font-family:var(--mono);"></div>
+              </div>
+            </div>
+            <div id="trend-context" style="font-size:11px;line-height:1.5;color:var(--text-secondary);padding:8px 10px;background:var(--surface);border-radius:var(--radius-sm);border-left:3px solid var(--accent);"></div>
+          </div>
+
           <!-- Spread Summary Card -->
           <div id="spread-summary" style="display:none;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:12px;"></div>
 
@@ -3812,6 +3838,88 @@ let spEquip = 'van', spRange = '3M';
 function getSpreadEntries() { return JSON.parse(localStorage.getItem(SP_KEY) || '[]'); }
 function saveSpreadEntries(e) { localStorage.setItem(SP_KEY, JSON.stringify(e)); }
 
+function computeLocalTrend() {
+  const entries = getSpreadEntries().filter(e => e.equip === 'van');
+  if (entries.length < 2) return null;
+  const recent = entries.slice(-4);
+  const spotVals = recent.map(e => e.spot).filter(Boolean);
+  const conVals = recent.map(e => e.contract).filter(Boolean);
+  if (spotVals.length < 2) return null;
+
+  const spotChange = spotVals[spotVals.length - 1] - spotVals[0];
+  const spotPct = (spotChange / spotVals[0]) * 100;
+  const curSpot = spotVals[spotVals.length - 1];
+  const curCon = conVals.length ? conVals[conVals.length - 1] : null;
+  const spread = curCon != null ? +(curSpot - curCon).toFixed(2) : null;
+
+  let direction, icon, iconColor;
+  if (Math.abs(spotPct) < 1.5) { direction = 'Consolidating'; icon = '→'; iconColor = 'var(--amber)'; }
+  else if (spotPct > 0) { direction = 'Uptrend'; icon = '↑'; iconColor = 'var(--red)'; }
+  else { direction = 'Downtrend'; icon = '↓'; iconColor = 'var(--green)'; }
+
+  let market, leverage, meaning;
+  if (spread !== null) {
+    if (spread > 0.05) {
+      market = 'tight'; leverage = 'carriers';
+      meaning = 'Spot above contract — capacity is tight, carriers have pricing power. Expect higher quotes and more tender rejections.';
+    } else if (spread < -0.05) {
+      market = 'loose'; leverage = 'shippers';
+      meaning = 'Contract above spot — excess capacity available. Shippers can negotiate lower rates. Good time to lock in contracts.';
+    } else {
+      market = 'balanced'; leverage = 'neutral';
+      meaning = 'Spot and contract nearly equal — market in transition. Watch for breakout direction to anticipate next move.';
+    }
+  } else {
+    meaning = 'Add contract rate to see spread analysis.';
+  }
+
+  return {
+    direction, icon, iconColor,
+    spotPct: spotPct.toFixed(1),
+    spotChange: spotChange.toFixed(2),
+    curSpot, curCon, spread, market, leverage, meaning,
+    weeks: recent.length,
+  };
+}
+
+function getEntryTrend(entries, idx) {
+  if (idx < 1) return { icon: '—', color: 'var(--text-tertiary)' };
+  const prev = entries[idx - 1];
+  const cur = entries[idx];
+  const diff = cur.spot - prev.spot;
+  const pct = (diff / prev.spot) * 100;
+  if (Math.abs(pct) < 1) return { icon: '→', color: 'var(--amber)', label: 'flat' };
+  if (pct > 0) return { icon: '↑', color: 'var(--red)', label: '+' + pct.toFixed(1) + '%' };
+  return { icon: '↓', color: 'var(--green)', label: pct.toFixed(1) + '%' };
+}
+
+function renderTrendCard() {
+  const card = document.getElementById('spread-trend-card');
+  const trend = computeLocalTrend();
+  if (!trend) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  document.getElementById('trend-icon').textContent = trend.icon;
+  document.getElementById('trend-icon').style.color = trend.iconColor;
+  document.getElementById('trend-label').textContent = trend.direction + ' (' + trend.weeks + '-week window)';
+  document.getElementById('trend-detail').textContent = 'Spot ' + (trend.spotChange > 0 ? '+' : '') + trend.spotChange + ' (' + (trend.spotPct > 0 ? '+' : '') + trend.spotPct + '%)';
+  document.getElementById('trend-spot-val').textContent = '$' + trend.curSpot.toFixed(2);
+  document.getElementById('trend-contract-val').textContent = trend.curCon != null ? '$' + trend.curCon.toFixed(2) : '—';
+  const spreadEl = document.getElementById('trend-spread-val');
+  if (trend.spread !== null) {
+    spreadEl.textContent = (trend.spread > 0 ? '+' : '') + trend.spread.toFixed(2);
+    spreadEl.style.color = trend.spread > 0 ? 'var(--red)' : 'var(--green)';
+  } else { spreadEl.textContent = '—'; spreadEl.style.color = ''; }
+  document.getElementById('trend-context').textContent = trend.meaning;
+}
+
+function syncRatesToServer(spot, contract, diesel) {
+  fetch('/api/auto-rates', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ spot, contract, diesel, source: 'manual' }),
+  }).catch(() => {});
+}
+
 function renderSpreadLinks() {
   document.getElementById('spread-links').innerHTML = SPREAD_LINKS.map(l =>
     `<a href="${l.url}" target="_blank" rel="noopener" style="font-size:11px;padding:5px 10px;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--accent);text-decoration:none;white-space:nowrap;">${l.label} ↗</a>`
@@ -3824,15 +3932,17 @@ function addSpreadEntry() {
   const spot = parseFloat(document.getElementById('sp-spot').value);
   const contract = parseFloat(document.getElementById('sp-contract').value);
   const note = document.getElementById('sp-note').value.trim();
-  if (!week || isNaN(spot) || isNaN(contract)) return alert('Fill in week, spot, and contract fields.');
+  if (!week || isNaN(spot)) return alert('Fill in week and spot rate fields.');
   const entries = getSpreadEntries();
-  entries.push({ id: Date.now(), week, equip, spot, contract, note, created: new Date().toISOString() });
+  entries.push({ id: Date.now(), week, equip, spot, contract: isNaN(contract) ? null : contract, note, created: new Date().toISOString() });
   entries.sort((a, b) => a.week.localeCompare(b.week));
   saveSpreadEntries(entries);
+  if (equip === 'van') syncRatesToServer(spot, isNaN(contract) ? null : contract);
   document.getElementById('sp-spot').value = '';
   document.getElementById('sp-contract').value = '';
   document.getElementById('sp-note').value = '';
   renderSpreadEntries();
+  renderTrendCard();
   updateSpreadChart();
 }
 
@@ -3840,6 +3950,7 @@ function deleteSpreadEntry(id) {
   const entries = getSpreadEntries().filter(e => e.id !== id);
   saveSpreadEntries(entries);
   renderSpreadEntries();
+  renderTrendCard();
   updateSpreadChart();
 }
 
@@ -3856,16 +3967,22 @@ function renderSpreadEntries() {
   } else { updEl.textContent = ''; staleEl.style.display = 'none'; }
 
   if (!entries.length) { el.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text-tertiary);font-size:12px;">No entries yet. Add your first weekly rate above.</div>'; return; }
-  const last10 = entries.slice(-10).reverse();
+  const last10 = entries.slice(-10);
+  const startIdx = entries.length - last10.length;
+  const rows = last10.map((e, i) => {
+    const globalIdx = startIdx + i;
+    const trend = getEntryTrend(entries, globalIdx);
+    const sp = e.contract != null ? (e.spot - e.contract).toFixed(2) : '—';
+    const spColor = e.contract != null ? (e.spot > e.contract ? 'var(--red)' : 'var(--green)') : '';
+    return `<tr><td>${e.week}</td><td>${e.equip}</td>
+      <td>$${e.spot.toFixed(2)} <span style="color:${trend.color};font-weight:600;" title="${trend.label || ''}">${trend.icon}</span></td>
+      <td>${e.contract != null ? '$' + e.contract.toFixed(2) : '—'}</td>
+      <td style="color:${spColor};font-family:var(--mono);">${sp !== '—' ? (sp > 0 ? '+' : '') + sp : '—'}</td><td>${e.note || '—'}</td>
+      <td><button onclick="deleteSpreadEntry(${e.id})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;">×</button></td></tr>`;
+  }).reverse();
   el.innerHTML = `<table class="rate-table" style="font-size:11px;">
     <thead><tr><th>Week</th><th>Equip</th><th>Spot</th><th>Contract</th><th>Spread</th><th>Note</th><th></th></tr></thead>
-    <tbody>${last10.map(e => {
-      const sp = (e.spot - e.contract).toFixed(2);
-      const spColor = e.spot > e.contract ? 'var(--red)' : 'var(--green)';
-      return `<tr><td>${e.week}</td><td>${e.equip}</td><td>$${e.spot.toFixed(2)}</td><td>$${e.contract.toFixed(2)}</td>
-        <td style="color:${spColor};font-family:var(--mono);">${sp > 0 ? '+' : ''}${sp}</td><td>${e.note || '—'}</td>
-        <td><button onclick="deleteSpreadEntry(${e.id})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;">×</button></td></tr>`;
-    }).join('')}</tbody></table>`;
+    <tbody>${rows.join('')}</tbody></table>`;
 }
 
 function setSpreadEquip(eq) {
@@ -3928,9 +4045,9 @@ function updateSpreadChart() {
   const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - rangeDays);
   const filtered = entries.filter(e => new Date(e.week) >= cutoff);
   spSpotSeries.setData(filtered.map(e => ({ time: e.week, value: e.spot })));
-  spContractSeries.setData(filtered.map(e => ({ time: e.week, value: e.contract })));
+  spContractSeries.setData(filtered.filter(e => e.contract != null).map(e => ({ time: e.week, value: e.contract })));
   if (spSpreadSeries) {
-    spSpreadSeries.setData(filtered.map(e => ({ time: e.week, value: +(e.spot - e.contract).toFixed(3) })));
+    spSpreadSeries.setData(filtered.filter(e => e.contract != null).map(e => ({ time: e.week, value: +(e.spot - e.contract).toFixed(3) })));
     if (filtered.length) spSpreadChart.timeScale().fitContent();
   }
   if (filtered.length) spChart.timeScale().fitContent();
@@ -3939,6 +4056,7 @@ function updateSpreadChart() {
 function initSpread() {
   renderSpreadLinks();
   renderSpreadEntries();
+  renderTrendCard();
   document.getElementById('sp-week').value = new Date().toISOString().slice(0, 10);
   setTimeout(initSpreadChart, 200);
 }
