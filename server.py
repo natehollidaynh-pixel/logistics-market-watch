@@ -152,7 +152,10 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
             elif path == "/api/indicators":
                 result = fred.get_economic_indicators()
             elif path == "/api/auto-rates":
-                result = rate_scraper.get_rates()
+                if params.get("auto", "").lower() == "true":
+                    result = rate_scraper.auto_pull()
+                else:
+                    result = rate_scraper.get_rates()
             elif path == "/api/health":
                 result = {"status": "ok", "version": "1.0.0"}
             else:

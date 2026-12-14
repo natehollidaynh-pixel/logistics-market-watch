@@ -3923,22 +3923,41 @@ function syncRatesToServer(spot, contract, diesel) {
 
 function pullLatestRates() {
   const btn = document.getElementById('spread-pull-btn');
-  btn.textContent = 'Pulling...';
-  btn.disabled = true;
-  fetch('/api/fuel').then(r => r.json()).then(fuel => {
-    const diesel = fuel?.retail_price;
-    if (diesel) {
-      const noteField = document.getElementById('sp-note');
-      noteField.value = 'Diesel $' + diesel.toFixed(2) + '/gal';
-    }
-  }).catch(() => {});
-  window.open('https://www.dat.com/trendlines', '_blank', 'noopener');
-  document.getElementById('sp-week').value = new Date().toISOString().slice(0, 10);
-  document.getElementById('sp-equip').value = 'van';
-  setTimeout(() => {
-    btn.textContent = 'Pull Latest';
-    btn.disabled = false;
-  }, 2000);
+  if (btn) { btn.textContent = 'Pulling...'; btn.disabled = true; }
+  fetch('/api/auto-rates?auto=true')
+    .then(r => r.json())
+    .then(data => {
+      if (data.history && data.history.length) {
+        const entries = data.history.map((s, i) => ({
+          id: Date.now() - (data.history.length - i) * 1000,
+          week: s.date,
+          equip: 'van',
+          spot: s.spot,
+          contract: s.contract,
+          diesel: s.diesel,
+          ppi: s.ppi,
+          note: s.source || 'auto',
+          created: s.date + 'T12:00:00Z',
+        }));
+        const existing = getSpreadEntries().filter(e => e.equip !== 'van');
+        const vanManual = getSpreadEntries().filter(e => e.equip === 'van' && e.note && e.note !== 'auto' && e.note !== 'FRED PPI + EIA');
+        const autoWeeks = new Set(entries.map(e => e.week));
+        const merged = [...existing, ...vanManual.filter(e => !autoWeeks.has(e.week)), ...entries];
+        merged.sort((a, b) => a.week.localeCompare(b.week));
+        saveSpreadEntries(merged);
+        renderSpreadEntries();
+        renderTrendCard();
+        updateSpreadChart();
+      }
+      if (btn) {
+        btn.textContent = data.cached ? 'Up to Date' : 'Updated';
+        btn.style.background = 'var(--green)';
+        setTimeout(() => { btn.textContent = 'Pull Latest'; btn.style.background = 'var(--accent)'; btn.disabled = false; }, 3000);
+      }
+    })
+    .catch(() => {
+      if (btn) { btn.textContent = 'Pull Latest'; btn.disabled = false; }
+    });
 }
 
 function renderSpreadLinks() {
@@ -4092,6 +4111,7 @@ function initSpread() {
   renderTrendCard();
   document.getElementById('sp-week').value = new Date().toISOString().slice(0, 10);
   setTimeout(initSpreadChart, 200);
+  pullLatestRates();
 }
 initSpread();
 

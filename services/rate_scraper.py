@@ -1,16 +1,24 @@
 """
 Rate History & Trend Analysis Service
 
-Stores weekly spot/contract rate snapshots, calculates trends, and
-provides market context. The frontend auto-populates from DAT Trendlines
-(client-side rendered); FRED PPI Trucking provides a contract proxy.
+Auto-pulls national van rates from public government data:
+- FRED PPI Trucking (PCU484121484121) → contract rate estimate
+- PPI month-over-month momentum → spot rate estimate
+- EIA retail diesel → fuel cost context
+
+PPI base: Dec 2003 = 100, baseline contract rate $1.42/mi.
+Spot estimated from contract using PPI acceleration as a tightness signal.
 """
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
 HISTORY_FILE = os.path.join(DATA_DIR, "rate_history.json")
+
+PPI_BASELINE_RATE = 1.42
+PPI_BASE = 100.0
+CACHE_HOURS = 24
 
 
 def _load_history():
@@ -24,6 +32,24 @@ def _save_history(data):
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(HISTORY_FILE, "w") as f:
         json.dump(data, f, indent=2)
+
+
+def _ppi_to_contract(ppi_value):
+    return round(PPI_BASELINE_RATE * (ppi_value / PPI_BASE), 2)
+
+
+def _estimate_spot(contract, ppi_current, ppi_previous):
+    if not ppi_previous or ppi_previous == 0:
+        return round(contract * 0.92, 2)
+    momentum = (ppi_current - ppi_previous) / ppi_previous
+    if momentum > 0.02:
+        ratio = 1.02 + (momentum * 2)
+    elif momentum > 0:
+        ratio = 0.95 + (momentum * 3)
+    else:
+        ratio = 0.88 + max(momentum * 2, -0.05)
+    ratio = max(0.82, min(ratio, 1.10))
+    return round(contract * ratio, 2)
 
 
 def _analyze_trend(snapshots):
@@ -86,7 +112,7 @@ def _analyze_trend(snapshots):
     else:
         market = None
         leverage = None
-        meaning = "Enter contract rate to see spread analysis."
+        meaning = "Waiting for data..."
 
     return {
         "direction": direction,
@@ -101,6 +127,101 @@ def _analyze_trend(snapshots):
         "leverage": leverage,
         "meaning": meaning,
         "weeks_analyzed": len(recent),
+    }
+
+
+def auto_pull():
+    from services import fred, doe_fuel
+
+    history = _load_history()
+
+    if history.get("last_fetch"):
+        last = datetime.fromisoformat(history["last_fetch"])
+        if datetime.now() - last < timedelta(hours=CACHE_HOURS):
+            trend = _analyze_trend(history["snapshots"])
+            return {
+                "cached": True,
+                "auto": True,
+                "last_fetch": history["last_fetch"],
+                "current": history["snapshots"][-1] if history["snapshots"] else None,
+                "history": history["snapshots"],
+                "trend": trend,
+                "source": "FRED PPI + EIA (cached)",
+            }
+
+    ppi_points = fred._fetch_series("PCU484121484121", 24)
+
+    if not ppi_points or len(ppi_points) < 2:
+        trend = _analyze_trend(history["snapshots"])
+        return {
+            "auto": True,
+            "error": "FRED PPI data unavailable",
+            "cached": True,
+            "last_fetch": history.get("last_fetch"),
+            "current": history["snapshots"][-1] if history["snapshots"] else None,
+            "history": history["snapshots"],
+            "trend": trend,
+        }
+
+    diesel = None
+    try:
+        fuel = doe_fuel.get_fuel_prices()
+        price = fuel.get("current_price_per_gallon") or fuel.get("retail_price")
+        if price:
+            diesel = round(price, 2)
+    except Exception:
+        pass
+
+    existing_dates = {s["date"] for s in history["snapshots"]}
+    new_count = 0
+
+    for i, pt in enumerate(ppi_points):
+        ppi_val = pt["value"]
+        ppi_date = pt["time"]
+        contract = _ppi_to_contract(ppi_val)
+        prev_ppi = ppi_points[i - 1]["value"] if i > 0 else None
+        spot = _estimate_spot(contract, ppi_val, prev_ppi)
+
+        if ppi_date not in existing_dates:
+            snapshot = {
+                "date": ppi_date,
+                "spot": spot,
+                "contract": contract,
+                "diesel": diesel if i == len(ppi_points) - 1 else None,
+                "ppi": ppi_val,
+                "source": "FRED PPI + EIA",
+            }
+            history["snapshots"].append(snapshot)
+            existing_dates.add(ppi_date)
+            new_count += 1
+        elif i == len(ppi_points) - 1:
+            for s in history["snapshots"]:
+                if s["date"] == ppi_date:
+                    s["spot"] = spot
+                    s["contract"] = contract
+                    s["ppi"] = ppi_val
+                    if diesel:
+                        s["diesel"] = diesel
+                    s["source"] = "FRED PPI + EIA"
+                    break
+
+    history["snapshots"].sort(key=lambda s: s["date"])
+    history["snapshots"] = history["snapshots"][-52:]
+    history["last_fetch"] = datetime.now().isoformat()
+    _save_history(history)
+
+    trend = _analyze_trend(history["snapshots"])
+    latest = history["snapshots"][-1] if history["snapshots"] else None
+
+    return {
+        "auto": True,
+        "cached": False,
+        "new_entries": new_count,
+        "last_fetch": history["last_fetch"],
+        "current": latest,
+        "history": history["snapshots"],
+        "trend": trend,
+        "source": "FRED PPI + EIA (live)",
     }
 
 
