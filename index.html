@@ -3981,25 +3981,26 @@ async function generateBriefFromWidget() {
   const btn = document.getElementById('brief-gen-btn');
   if (btn) { btn.disabled = true; btn.textContent = 'Generating...'; }
   try {
-    const r = await fetch('/api/brief');
+    const r = await fetch('/api/brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     if (r.ok) {
       const data = await r.json();
-      if (data.html) {
+      const briefHtml = data.brief_html || data.html;
+      if (briefHtml) {
         document.getElementById('brief-widget-content').innerHTML = `
           <div style="font-size:10px;color:var(--text-tertiary);margin-bottom:8px;">${new Date().toLocaleDateString()}</div>
-          <div style="font-size:12px;line-height:1.6;">${data.html}</div>
+          <div style="font-size:12px;line-height:1.6;">${briefHtml}</div>
           <div style="margin-top:10px;text-align:center;">
             <button class="btn btn-secondary" onclick="generateBriefFromWidget()" style="font-size:11px;">Regenerate</button>
           </div>
         `;
         const saved = JSON.parse(localStorage.getItem('lmw_briefs') || '[]');
-        saved.push({ date: new Date().toLocaleDateString(), html: data.html, ts: Date.now() });
+        saved.push({ date: new Date().toLocaleDateString(), html: briefHtml, ts: Date.now() });
         localStorage.setItem('lmw_briefs', JSON.stringify(saved.slice(-10)));
       }
     } else {
       document.getElementById('brief-widget-content').innerHTML = `
         <div style="text-align:center;padding:16px;color:var(--text-tertiary);font-size:12px;">
-          Brief requires ANTHROPIC_API_KEY. Set it on Railway to enable AI-powered daily briefings.
+          Could not generate brief. Check your connection and try again.
           <div style="margin-top:8px;">
             <button class="btn btn-primary" onclick="generateBriefFromWidget()" id="brief-gen-btn" style="font-size:12px;">Try Again</button>
           </div>
