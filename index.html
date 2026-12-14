@@ -798,7 +798,7 @@ body {
   transform: rotate(45deg);
 }
 
-.kpi-label, .section-title, th {
+.kpi-label, .section-title {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -1666,27 +1666,14 @@ body {
           <div class="dw-section-title">Reference Links</div>
           <div id="spread-links" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;"></div>
 
-          <!-- Weekly Entry Box -->
-          <div class="dw-section-title">
-            Weekly Rate Entry
-            <button class="info-btn" onclick="showInfo(event,'spread_tracking')" aria-label="Info about spread tracking" style="margin-left:4px;">?</button>
-            <span id="spread-last-updated" style="font-weight:400;font-size:10px;color:var(--text-tertiary);margin-left:auto;"></span>
-            <button id="spread-pull-btn" onclick="pullLatestRates()" style="display:none;background:var(--accent);color:#fff;border:none;font-size:10px;font-weight:600;padding:4px 10px;border-radius:4px;cursor:pointer;margin-left:6px;white-space:nowrap;">Pull Latest</button>
-          </div>
-          <div style="background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-              <div class="input-group"><label style="font-size:10px;">Week of</label><input type="date" id="sp-week" style="font-size:12px;"></div>
-              <div class="input-group"><label style="font-size:10px;">Equipment</label>
-                <select id="sp-equip" style="font-size:12px;"><option value="van">Van</option><option value="reefer">Reefer</option><option value="flatbed">Flatbed</option></select>
-              </div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-              <div class="input-group"><label style="font-size:10px;">Spot $/mi <button class="info-btn" onclick="showInfo(event,'spot_rate')" style="margin-left:2px;">?</button></label><input type="number" id="sp-spot" step="0.01" placeholder="2.45" style="font-size:12px;"></div>
-              <div class="input-group"><label style="font-size:10px;">Contract $/mi <button class="info-btn" onclick="showInfo(event,'contract_rate')" style="margin-left:2px;">?</button></label><input type="number" id="sp-contract" step="0.01" placeholder="2.60" style="font-size:12px;"></div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:end;">
-              <div class="input-group" style="flex:1;"><label style="font-size:10px;">Note (optional)</label><input type="text" id="sp-note" placeholder="Market note..." style="font-size:12px;"></div>
-              <button class="btn btn-primary" onclick="addSpreadEntry()" style="height:36px;font-size:12px;white-space:nowrap;">Save Entry</button>
+          <!-- Pull Latest Data -->
+          <div style="margin-bottom:12px;">
+            <button id="spread-pull-btn" onclick="pullLatestRates()" style="width:100%;padding:14px 20px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background 0.2s;">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;"><path d="M8 1v10M4 7l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              Pull Latest Data
+            </button>
+            <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;">
+              <span id="spread-last-updated" style="font-size:10px;color:var(--text-tertiary);"></span>
             </div>
           </div>
 
@@ -3923,7 +3910,7 @@ function syncRatesToServer(spot, contract, diesel) {
 
 function pullLatestRates() {
   const btn = document.getElementById('spread-pull-btn');
-  if (btn) { btn.textContent = 'Pulling...'; btn.disabled = true; }
+  if (btn) { btn.innerHTML = '<span class="spinner"></span> Pulling...'; btn.disabled = true; }
   fetch('/api/auto-rates?auto=true')
     .then(r => r.json())
     .then(data => {
@@ -3950,13 +3937,13 @@ function pullLatestRates() {
         updateSpreadChart();
       }
       if (btn) {
-        btn.textContent = data.cached ? 'Up to Date' : 'Updated';
+        btn.innerHTML = data.cached ? '&#10003; Up to Date' : '&#10003; Updated';
         btn.style.background = 'var(--green)';
-        setTimeout(() => { btn.textContent = 'Pull Latest'; btn.style.background = 'var(--accent)'; btn.disabled = false; }, 3000);
+        setTimeout(() => { btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;"><path d="M8 1v10M4 7l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Pull Latest Data'; btn.style.background = 'var(--accent)'; btn.disabled = false; }, 3000);
       }
     })
     .catch(() => {
-      if (btn) { btn.textContent = 'Pull Latest'; btn.disabled = false; }
+      if (btn) { btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;"><path d="M8 1v10M4 7l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Pull Latest Data'; btn.disabled = false; }
     });
 }
 
@@ -4001,24 +3988,19 @@ function renderSpreadEntries() {
   const updEl = document.getElementById('spread-last-updated');
   const pullBtn = document.getElementById('spread-pull-btn');
   if (last) {
-    updEl.textContent = 'Last: ' + new Date(last.created).toLocaleDateString();
+    updEl.textContent = 'Last updated: ' + new Date(last.created).toLocaleDateString();
     const daysSince = (Date.now() - new Date(last.created).getTime()) / 86400000;
-    pullBtn.style.display = 'inline-block';
     if (daysSince > 7) {
       pullBtn.style.background = 'var(--amber)';
-      pullBtn.textContent = 'Stale — Pull Latest';
     } else {
       pullBtn.style.background = 'var(--accent)';
-      pullBtn.textContent = 'Pull Latest';
     }
   } else {
     updEl.textContent = '';
-    pullBtn.style.display = 'inline-block';
     pullBtn.style.background = 'var(--accent)';
-    pullBtn.textContent = 'Pull Latest';
   }
 
-  if (!entries.length) { el.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text-tertiary);font-size:12px;">No entries yet. Add your first weekly rate above.</div>'; return; }
+  if (!entries.length) { el.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text-tertiary);font-size:12px;">No data yet. Click Pull Latest Data above.</div>'; return; }
   const last10 = entries.slice(-10);
   const startIdx = entries.length - last10.length;
   const rows = last10.map((e, i) => {
@@ -4109,7 +4091,6 @@ function initSpread() {
   renderSpreadLinks();
   renderSpreadEntries();
   renderTrendCard();
-  document.getElementById('sp-week').value = new Date().toISOString().slice(0, 10);
   setTimeout(initSpreadChart, 200);
   pullLatestRates();
 }
