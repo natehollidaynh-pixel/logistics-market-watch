@@ -507,12 +507,16 @@ body {
 /* US Map */
 .map-container { padding: 8px 0; }
 .map-legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; justify-content: center; }
-.map-legend span { font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: var(--radius-sm); }
-#us-map-svg { width: 100%; height: auto; max-height: 60vh; }
+.map-legend span { font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s; }
+.map-legend span.active { outline: 2px solid var(--text-primary); outline-offset: 1px; }
+#us-map-svg { width: 100%; height: auto; max-height: 55vh; transition: none; }
 #us-map-svg .state-path { stroke: var(--border); stroke-width: 1; cursor: pointer; transition: opacity 0.15s, stroke-width 0.15s; }
 #us-map-svg .state-path:hover { opacity: 0.8; stroke-width: 2; stroke: var(--text-primary); }
+#us-map-svg .state-path.dimmed { opacity: 0.15; }
+#us-map-svg .state-path.selected { stroke: var(--text-primary); stroke-width: 2.5; }
 #us-map-svg .state-label { font-size: 10px; font-weight: 700; fill: var(--text-primary); pointer-events: none; text-anchor: middle; dominant-baseline: central; }
 #us-map-svg .state-label-sm { font-size: 7px; }
+#us-map-svg .state-label.dimmed { opacity: 0.15; }
 .tz-eastern { fill: rgba(76,175,80,0.35); }
 .tz-central { fill: rgba(255,193,7,0.35); }
 .tz-mountain { fill: rgba(255,152,0,0.35); }
@@ -523,13 +527,12 @@ body {
 .map-legend .tz-mountain { background: rgba(255,152,0,0.25); border: 1px solid rgba(255,152,0,0.45); }
 .map-legend .tz-pacific { background: rgba(244,67,54,0.25); border: 1px solid rgba(244,67,54,0.45); }
 .map-legend .tz-other { background: rgba(156,39,176,0.25); border: 1px solid rgba(156,39,176,0.45); }
-.state-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); width: calc(100% - 32px); max-width: 360px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); z-index: 2001; padding: 16px; }
-.state-popup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; }
-.state-popup h3 { font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
-.state-popup .sp-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-subtle); font-size: 12px; }
-.state-popup .sp-row:last-child { border-bottom: none; }
-.state-popup .sp-label { color: var(--text-tertiary); }
-.state-popup .sp-val { font-weight: 600; font-family: var(--mono); }
+#state-detail { margin-top: 8px; border-top: 1px solid var(--border-subtle); padding-top: 12px; }
+#state-detail h3 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+#state-detail .sd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#state-detail .sd-card { background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; }
+#state-detail .sd-label { font-size: 10px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+#state-detail .sd-val { font-size: 13px; font-weight: 600; font-family: var(--mono); }
 #map-panel { display: none; }
 #map-panel.mobile-active { display: flex !important; position: fixed; top: 48px; left: 0; right: 0; bottom: 56px; z-index: 998; background: var(--surface); overflow-y: auto; flex-direction: column; }
 
@@ -1968,15 +1971,16 @@ body {
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
       <h2 style="font-size:15px;font-weight:700;letter-spacing:-0.2px;">US Map — Time Zones & Market Data</h2>
     </div>
-    <div class="map-legend">
-      <span class="tz-eastern">Eastern</span>
-      <span class="tz-central">Central</span>
-      <span class="tz-mountain">Mountain</span>
-      <span class="tz-pacific">Pacific</span>
-      <span class="tz-other">AK/HI</span>
+    <div class="map-legend" id="map-legend">
+      <span class="tz-eastern" onclick="zoomTimezone('eastern')">Eastern</span>
+      <span class="tz-central" onclick="zoomTimezone('central')">Central</span>
+      <span class="tz-mountain" onclick="zoomTimezone('mountain')">Mountain</span>
+      <span class="tz-pacific" onclick="zoomTimezone('pacific')">Pacific</span>
+      <span class="tz-other" onclick="zoomTimezone('other')">AK/HI</span>
     </div>
     <div id="us-map-container" style="width:100%;overflow:hidden;"></div>
-    <div style="text-align:center;font-size:10px;color:var(--text-tertiary);margin-top:4px;">Click any state for details, weather & diesel prices</div>
+    <div style="text-align:center;font-size:10px;color:var(--text-tertiary);margin-top:4px;">Click any state for details &bull; Click a timezone to zoom</div>
+    <div id="state-detail"></div>
   </div>
 </div>
 
@@ -4317,30 +4321,71 @@ function renderUSMap() {
   container.appendChild(svg);
 }
 
+let _activeZone = null;
+const TZ_VIEWBOX = {
+  eastern: '580 30 320 460',
+  central: '350 50 320 460',
+  mountain: '220 30 220 460',
+  pacific: '60 10 220 360',
+  other: '0 390 350 210',
+};
+function zoomTimezone(tz) {
+  const svg = document.getElementById('us-map-svg');
+  if (!svg) return;
+  const btns = document.querySelectorAll('#map-legend span');
+  if (_activeZone === tz) {
+    _activeZone = null;
+    svg.setAttribute('viewBox', '0 0 960 600');
+    btns.forEach(b => b.classList.remove('active'));
+    svg.querySelectorAll('.state-path, .state-label').forEach(el => el.classList.remove('dimmed'));
+    return;
+  }
+  _activeZone = tz;
+  svg.setAttribute('viewBox', TZ_VIEWBOX[tz]);
+  btns.forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase().includes(tz === 'other' ? 'ak' : tz));
+  });
+  svg.querySelectorAll('.state-path').forEach(p => {
+    const sid = p.getAttribute('data-state');
+    const st = US_STATES.find(s => s.id === sid);
+    p.classList.toggle('dimmed', st && st.tz !== tz);
+  });
+  svg.querySelectorAll('.state-label').forEach(t => {
+    const sid = t.textContent;
+    const st = US_STATES.find(s => s.id === sid);
+    t.classList.toggle('dimmed', st && st.tz !== tz);
+  });
+}
+
 function openStatePopup(st) {
-  closeStatePopup();
-  const overlay = document.createElement('div');
-  overlay.className = 'state-popup-overlay';
-  overlay.onclick = closeStatePopup;
-  const popup = document.createElement('div');
-  popup.className = 'state-popup';
-  popup.innerHTML = `
-    <h3><span style="font-size:22px;padding:4px 8px;border-radius:4px;" class="tz-${st.tz}">${st.id}</span> ${st.name}</h3>
-    <div class="sp-row"><span class="sp-label">Capital</span><span class="sp-val">${st.cap}</span></div>
-    <div class="sp-row"><span class="sp-label">Time Zone</span><span class="sp-val">${TZ_LABELS[st.tz]}</span></div>
-    <div class="sp-row"><span class="sp-label">Diesel Region</span><span class="sp-val">${PADD_NAMES[st.padd]}</span></div>
-    <div class="sp-row"><span class="sp-label">Weather</span><span class="sp-val" id="state-weather"><span class="spinner" style="width:12px;height:12px;"></span> Loading...</span></div>
-    <div class="sp-row"><span class="sp-label">Diesel Price</span><span class="sp-val" id="state-diesel"><span class="spinner" style="width:12px;height:12px;"></span> Loading...</span></div>
-    <button onclick="closeStatePopup()" style="width:100%;margin-top:12px;padding:8px;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);cursor:pointer;font-size:12px;font-weight:600;">Close</button>
+  const detail = document.getElementById('state-detail');
+  if (!detail) return;
+  const svg = document.getElementById('us-map-svg');
+  if (svg) {
+    svg.querySelectorAll('.state-path.selected').forEach(p => p.classList.remove('selected'));
+    const path = svg.querySelector(`.state-path[data-state="${st.id}"]`);
+    if (path) path.classList.add('selected');
+  }
+  detail.innerHTML = `
+    <h3><span style="font-size:20px;padding:3px 8px;border-radius:4px;background:rgba(${st.tz==='eastern'?'76,175,80':st.tz==='central'?'255,193,7':st.tz==='mountain'?'255,152,0':st.tz==='pacific'?'244,67,54':'156,39,176'},0.3);">${st.id}</span> ${st.name}</h3>
+    <div class="sd-grid">
+      <div class="sd-card"><div class="sd-label">Capital</div><div class="sd-val">${st.cap}</div></div>
+      <div class="sd-card"><div class="sd-label">Time Zone</div><div class="sd-val">${TZ_LABELS[st.tz]}</div></div>
+      <div class="sd-card"><div class="sd-label">Diesel Region</div><div class="sd-val" style="font-size:11px;">${PADD_NAMES[st.padd]}</div></div>
+      <div class="sd-card"><div class="sd-label">Weather</div><div class="sd-val" id="state-weather"><span class="spinner" style="width:12px;height:12px;"></span></div></div>
+      <div class="sd-card" style="grid-column:1/-1;"><div class="sd-label">Diesel Price</div><div class="sd-val" id="state-diesel"><span class="spinner" style="width:12px;height:12px;"></span></div></div>
+    </div>
   `;
-  document.body.appendChild(overlay);
-  document.body.appendChild(popup);
+  detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   fetchStateWeather(st);
   fetchStateDiesel(st);
 }
 
 function closeStatePopup() {
-  document.querySelectorAll('.state-popup, .state-popup-overlay').forEach(e => e.remove());
+  const detail = document.getElementById('state-detail');
+  if (detail) detail.innerHTML = '';
+  const svg = document.getElementById('us-map-svg');
+  if (svg) svg.querySelectorAll('.state-path.selected').forEach(p => p.classList.remove('selected'));
 }
 
 async function fetchStateWeather(st) {
