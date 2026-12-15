@@ -4237,11 +4237,11 @@ function updateSpreadChart() {
 
   spSpotSeries.setData(spotData);
   spContractSeries.setData(conData);
-  if (spSpreadSeries) {
-    spSpreadSeries.setData(spreadData);
-    if (spreadData.length) spSpreadChart.timeScale().fitContent();
-  }
-  if (spotData.length) spChart.timeScale().fitContent();
+  if (spSpreadSeries) spSpreadSeries.setData(spreadData);
+  requestAnimationFrame(() => {
+    if (spotData.length) spChart.timeScale().fitContent();
+    if (spreadData.length && spSpreadChart) spSpreadChart.timeScale().fitContent();
+  });
 
   // Update legend with latest values
   const lastSpot = spotData.length ? spotData[spotData.length - 1].value : null;
