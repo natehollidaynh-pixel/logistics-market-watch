@@ -11,7 +11,6 @@ Usage:
 
 Environment variables for live data:
     EIA_API_KEY          — Free: https://www.eia.gov/opendata/register.php
-    FMCSA_API_KEY        — Free: https://mobile.fmcsa.dot.gov/QCDevsite/
 """
 
 import http.server
@@ -35,7 +34,7 @@ if env_path.exists():
                 if val and key not in os.environ:
                     os.environ[key] = val
 
-from services import doe_fuel, spot_rates, market_rates, rate_prediction, market_indices, fmcsa, routes
+from services import doe_fuel, spot_rates, market_rates, rate_prediction, market_indices, routes
 from services import weather, morning_brief, fred, rate_scraper
 
 PORT = int(os.environ.get("PORT", 8080))
@@ -131,11 +130,6 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
                 result = doe_fuel.get_fuel_prices()
             elif path == "/api/sources":
                 result = self._get_source_status()
-            elif path == "/api/carrier":
-                result = fmcsa.lookup_carrier(
-                    dot_number=params.get("dot"),
-                    mc_number=params.get("mc"),
-                )
             elif path == "/api/market-indices":
                 result = market_indices.get_market_indices()
             elif path == "/api/fuel/regional":
@@ -379,8 +373,8 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
             {
                 "objection": "We need to see your carrier network first",
                 "response": "Absolutely — transparency builds trust. I can pull carrier safety data in real-time.",
-                "data_hook": "Every carrier I use gets FMCSA safety-vetted: authority status, insurance, safety rating, out-of-service history. I can show you the data on any carrier.",
-                "closer": "I'll send you a carrier profile for any truck I put on your load. Full FMCSA data, insurance verification, safety score.",
+                "data_hook": "Every carrier I use is vetted for authority status, insurance, safety rating, and out-of-service history.",
+                "closer": "I'll send you a carrier profile for any truck I put on your load — full safety data, insurance verification.",
             },
         ]
         return objections
@@ -473,7 +467,6 @@ class LMWHandler(http.server.SimpleHTTPRequestHandler):
         return {
             "sources": [
                 {"name": "DOE EIA (Fuel)", "status": "live" if doe_fuel.get_fuel_prices().get("live") else "fallback", "cost": "Free", "url": "https://www.eia.gov/opendata/register.php"},
-                {"name": "FMCSA SAFER", "status": "live" if fmcsa.is_configured() else "stub", "cost": "Free", "url": "https://mobile.fmcsa.dot.gov/QCDevsite/"},
                 {"name": "NOAA/NWS Weather", "status": "live", "cost": "Free", "url": "https://api.weather.gov"},
                 {"name": "Morning Brief (Claude)", "status": "live" if morning_brief.is_configured() else "stub", "cost": "API usage", "url": ""},
                 {"name": "FRED Economic Data", "status": "live" if fred.is_configured() else "stub", "cost": "Free", "url": "https://fred.stlouisfed.org/docs/api/api_key.html"},
@@ -505,7 +498,6 @@ if __name__ == "__main__":
     sources = [
         ("EIA (Fuel)", "EIA_API_KEY", "Free"),
         ("FRED (Crude/Econ)", "FRED_API_KEY", "Free"),
-        ("FMCSA", "FMCSA_API_KEY", "Free"),
         ("NOAA/NWS Weather", None, "Free"),
         ("Morning Brief", "ANTHROPIC_API_KEY", "API usage"),
     ]

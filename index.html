@@ -533,8 +533,8 @@ body {
 #state-detail .sd-card { background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; }
 #state-detail .sd-label { font-size: 10px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
 #state-detail .sd-val { font-size: 13px; font-weight: 600; font-family: var(--mono); }
-#map-panel { display: none; }
-#map-panel.mobile-active { display: flex !important; position: fixed; top: 48px; left: 0; right: 0; bottom: 56px; z-index: 998; background: var(--surface); overflow-y: auto; flex-direction: column; }
+#tab-map { display: none; flex-direction: column; }
+#tab-map.active { display: flex !important; }
 
 /* Badge/pill */
 .badge {
@@ -1569,7 +1569,11 @@ body {
       </button>
       <button class="tab-btn" data-tab="carrier" onclick="switchTab('carrier')">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="3" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 6.5h5M4 8.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        Carrier Intel
+        Tools
+      </button>
+      <button class="tab-btn" data-tab="map" onclick="switchTab('map')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 3l4-1.5 4 1.5 4-1.5v9l-4 1.5-4-1.5-4 1.5V3z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 1.5v9M9 3v9" stroke="currentColor" stroke-width="1.2"/></svg>
+        Map
       </button>
       <div class="tab-sep"></div>
       <button class="tab-btn" data-tab="marketupdate" onclick="switchTab('marketupdate')">
@@ -1911,28 +1915,8 @@ body {
         </div>
         <div id="callprep-data" style="display:none;"></div>
       </div>
-      <!-- Carrier Intel Tab -->
+      <!-- Tools Tab -->
       <div class="tab-content" id="tab-carrier">
-        <div class="carrier-lookup">
-          <div class="prep-section-title">
-            <span class="ps-icon" style="background:var(--green-bg);color:var(--green);">
-              <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M5.5 1a4.5 4.5 0 100 9 4.5 4.5 0 000-9z" stroke="currentColor" stroke-width="1.2"/><path d="M4 5.5l1.2 1.2L7.5 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
-            Carrier Quick-Check
-          </div>
-          <div class="carrier-lookup-row">
-            <div class="input-group" style="flex:2;">
-              <label>DOT Number</label>
-              <input type="text" id="carrier-dot" placeholder="e.g. 2233456">
-            </div>
-            <button class="research-btn" onclick="lookupCarrier()" id="carrier-btn" style="flex:1;height:42px;">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M6 10A4 4 0 106 2a4 4 0 000 8zM12 12l-3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-              Lookup
-            </button>
-          </div>
-        </div>
-        <div id="carrier-profile" style="display:none;"></div>
-
         <div class="calc-card">
           <h4>
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -2012,29 +1996,27 @@ body {
           </div>
         </div>
       </div>
+      <!-- Map Tab -->
+      <div class="tab-content" id="tab-map">
+        <div style="padding:16px;flex:1;overflow-y:auto;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h2 style="font-size:15px;font-weight:700;letter-spacing:-0.2px;">US Map — Time Zones & Market Data</h2>
+          </div>
+          <div class="map-legend" id="map-legend">
+            <span class="tz-pacific" onclick="zoomTimezone('pacific')">Pacific</span>
+            <span class="tz-mountain" onclick="zoomTimezone('mountain')">Mountain</span>
+            <span class="tz-central" onclick="zoomTimezone('central')">Central</span>
+            <span class="tz-eastern" onclick="zoomTimezone('eastern')">Eastern</span>
+            <span class="tz-other" onclick="zoomTimezone('other')">AK/HI</span>
+          </div>
+          <div id="us-map-container" style="width:100%;overflow:hidden;"></div>
+          <div style="text-align:center;font-size:10px;color:var(--text-tertiary);margin-top:4px;">Click any state for details &bull; Click a timezone to zoom</div>
+          <div id="state-detail"></div>
+        </div>
+      </div>
       <!-- My Stats Tab -->
       </div>
     </div>
-  </div>
-</div>
-
-<!-- Mobile Bottom Nav — Two floating buttons + glossary -->
-<!-- US Map Panel -->
-<div id="map-panel">
-  <div style="padding:16px;flex:1;overflow-y:auto;">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-      <h2 style="font-size:15px;font-weight:700;letter-spacing:-0.2px;">US Map — Time Zones & Market Data</h2>
-    </div>
-    <div class="map-legend" id="map-legend">
-      <span class="tz-pacific" onclick="zoomTimezone('pacific')">Pacific</span>
-      <span class="tz-mountain" onclick="zoomTimezone('mountain')">Mountain</span>
-      <span class="tz-central" onclick="zoomTimezone('central')">Central</span>
-      <span class="tz-eastern" onclick="zoomTimezone('eastern')">Eastern</span>
-      <span class="tz-other" onclick="zoomTimezone('other')">AK/HI</span>
-    </div>
-    <div id="us-map-container" style="width:100%;overflow:hidden;"></div>
-    <div style="text-align:center;font-size:10px;color:var(--text-tertiary);margin-top:4px;">Click any state for details &bull; Click a timezone to zoom</div>
-    <div id="state-detail"></div>
   </div>
 </div>
 
@@ -2407,37 +2389,36 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.bottom-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
+
+  if (tab === 'map') {
+    const mapTab = document.getElementById('tab-map');
+    if (mapTab && !mapTab.dataset.init) { mapTab.dataset.init = '1'; renderUSMap(); }
+  }
+
   if (isMobile) {
     const rp = document.querySelector('.research-panel');
     const rsp = document.querySelector('.results-panel');
-    const mp = document.getElementById('map-panel');
     if (tab === 'lane') {
       rp.classList.add('mobile-active');
       rsp.classList.remove('mobile-active');
-      mp.classList.remove('mobile-active');
-    } else if (tab === 'map') {
-      rp.classList.remove('mobile-active');
-      rsp.classList.remove('mobile-active');
-      mp.classList.add('mobile-active');
-      if (!mp.dataset.init) { mp.dataset.init = '1'; renderUSMap(); }
     } else {
       rp.classList.remove('mobile-active');
       rsp.classList.add('mobile-active');
-      mp.classList.remove('mobile-active');
     }
-    if (typeof dwChart !== 'undefined' && dwChart && tab === 'market') {
-      setTimeout(() => { const c = document.getElementById('dw-chart'); if (c) dwChart.applyOptions({ width: c.clientWidth }); dwChart.timeScale().fitContent(); }, 50);
-    }
-    if (typeof spChart !== 'undefined' && spChart && tab === 'spread') {
-      setTimeout(() => {
-        const c = document.getElementById('spread-chart');
-        const sc = document.getElementById('spread-sub-chart');
-        if (c) spChart.applyOptions({ width: c.clientWidth });
-        if (sc && typeof spSpreadChart !== 'undefined' && spSpreadChart) spSpreadChart.applyOptions({ width: sc.clientWidth });
-        if (spChart) spChart.timeScale().fitContent();
-        if (spSpreadChart) spSpreadChart.timeScale().fitContent();
-      }, 50);
-    }
+  }
+
+  if (typeof dwChart !== 'undefined' && dwChart && tab === 'market') {
+    setTimeout(() => { const c = document.getElementById('dw-chart'); if (c) dwChart.applyOptions({ width: c.clientWidth }); dwChart.timeScale().fitContent(); }, 50);
+  }
+  if (typeof spChart !== 'undefined' && spChart && tab === 'spread') {
+    setTimeout(() => {
+      const c = document.getElementById('spread-chart');
+      const sc = document.getElementById('spread-sub-chart');
+      if (c) spChart.applyOptions({ width: c.clientWidth });
+      if (sc && typeof spSpreadChart !== 'undefined' && spSpreadChart) spSpreadChart.applyOptions({ width: sc.clientWidth });
+      if (spChart) spChart.timeScale().fitContent();
+      if (spSpreadChart) spSpreadChart.timeScale().fitContent();
+    }, 50);
   }
 }
 
@@ -3051,7 +3032,7 @@ function renderCallPrepLocal(origin, dest, company, industry) {
     { objection: "We already have a broker", response: "Every shipper needs a backup. When your primary can't cover — and in this market it happens — who do you call?", data_hook: d ? `Rate distribution for this lane shows a ${Math.round((d.rate_distribution?.p90 || d.p90) / (d.rate_distribution?.p10 || d.p10) * 100 - 100)}% spread between P10 and P90 — volatile lanes need reliable backup.` : "National tender rejection rates have been elevated — meaning carriers are dumping contracted loads.", closer: "Let me be your insurance policy. I'll keep eyes on your lanes so when something falls through, you've got a number to call." },
     { objection: "Your rate is too high", response: "Let me show you where that rate sits in the market.", data_hook: d ? `The P10-P90 band for this lane is $${d.rate_distribution?.p10 || d.p10}–$${d.rate_distribution?.p90 || d.p90}/mi. Below P25 and you get service failures.` : "I can pull up the exact rate distribution for any lane in 60 seconds.", closer: "The cheapest rate isn't the best rate — it's the rate where the truck actually shows up." },
     { objection: "We handle freight internally", response: "Internal teams are great for core lanes. But what about surge capacity?", data_hook: "Even Fortune 500 shippers use brokers for 20-30% of their freight — especially surge and spot.", closer: "I'm not trying to replace your team — I want to be the resource they call when they need an extra truck." },
-    { objection: "We need to see your carrier network", response: "Absolutely — transparency builds trust.", data_hook: "Every carrier gets FMCSA safety-vetted: authority status, insurance, safety rating, out-of-service history.", closer: "I'll send you a carrier profile for any truck I put on your load. Full FMCSA data, insurance verification." },
+    { objection: "We need to see your carrier network", response: "Absolutely — transparency builds trust.", data_hook: "Every carrier is vetted for authority status, insurance, safety rating, and out-of-service history.", closer: "I'll send you a carrier profile for any truck I put on your load — full safety data, insurance verification." },
   ];
   objections.forEach(obj => {
     html += `<div class="objection-card"><div class="oc-objection">&#128483; "${obj.objection}"</div><div class="oc-response">${obj.response}</div><div class="oc-data">${obj.data_hook}</div><div class="oc-closer">&#10003; ${obj.closer}</div></div>`;
@@ -3163,77 +3144,6 @@ function renderRoutes(routeData, origin, dest) {
 
   html += '</div>';
   return html;
-}
-
-// --- Carrier Intel ---
-async function lookupCarrier() {
-  const dot = document.getElementById('carrier-dot').value.trim();
-  if (!dot) return;
-
-  const btn = document.getElementById('carrier-btn');
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>';
-
-  let data = null;
-  if (serverAvailable) {
-    try {
-      const r = await fetch(`/api/carrier?dot=${encodeURIComponent(dot)}`);
-      if (r.ok) data = await r.json();
-    } catch {}
-  }
-
-  if (!data) {
-    data = {
-      source: "Offline stub",
-      live: false,
-      dot_number: dot,
-      legal_name: "Sample Carrier LLC",
-      safety_rating: "Satisfactory",
-      insurance_status: "Active",
-      total_drivers: 45,
-      total_power_units: 38,
-      out_of_service: false,
-    };
-  }
-
-  renderCarrierProfile(data);
-  btn.disabled = false;
-  btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M6 10A4 4 0 106 2a4 4 0 000 8zM12 12l-3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Lookup`;
-}
-
-function renderCarrierProfile(data) {
-  const container = document.getElementById('carrier-profile');
-  container.style.display = 'block';
-
-  const statusColor = data.out_of_service ? 'var(--red)' : 'var(--green)';
-  const statusBg = data.out_of_service ? 'var(--red-bg)' : 'var(--green-bg)';
-  const statusText = data.out_of_service ? 'OUT OF SERVICE' : 'ACTIVE';
-
-  const ratingColor = data.safety_rating === 'Satisfactory' ? 'var(--green)' : data.safety_rating === 'Conditional' ? 'var(--amber)' : data.safety_rating === 'Unsatisfactory' ? 'var(--red)' : 'var(--text-secondary)';
-
-  container.innerHTML = `
-    <div class="carrier-profile">
-      <div class="cp-header">
-        <div>
-          <div class="cp-name">${data.legal_name || 'Unknown'}</div>
-          ${data.dba_name ? `<div style="font-size:12px;color:var(--text-tertiary);">DBA: ${data.dba_name}</div>` : ''}
-          <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;">${data.source} ${data.live ? '<span class="badge balanced" style="font-size:9px;">LIVE</span>' : '<span class="badge loose" style="font-size:9px;">STUB</span>'}</div>
-        </div>
-        <div class="cp-status" style="background:${statusBg};color:${statusColor};">${statusText}</div>
-      </div>
-      <div class="cp-grid">
-        <div class="cp-item"><div class="cp-label">DOT Number</div><div class="cp-value">${data.dot_number}</div></div>
-        <div class="cp-item"><div class="cp-label">Safety Rating</div><div class="cp-value" style="color:${ratingColor};">${data.safety_rating || 'Not Rated'}</div></div>
-        <div class="cp-item"><div class="cp-label">Insurance</div><div class="cp-value">${data.insurance_status || 'Unknown'}</div></div>
-        <div class="cp-item"><div class="cp-label">Operation Type</div><div class="cp-value">${data.carrier_operation || 'Interstate'}</div></div>
-        <div class="cp-item"><div class="cp-label">Drivers</div><div class="cp-value">${data.total_drivers || '—'}</div></div>
-        <div class="cp-item"><div class="cp-label">Power Units</div><div class="cp-value">${data.total_power_units || '—'}</div></div>
-      </div>
-      ${data.safety_rating === 'Unsatisfactory' ? '<div style="background:var(--red-bg);color:var(--red);padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;margin-top:12px;">&#9888; UNSATISFACTORY RATING — Do not use this carrier</div>' : ''}
-      ${data.safety_rating === 'Conditional' ? '<div style="background:var(--amber-bg);color:var(--amber);padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;margin-top:12px;">&#9888; CONDITIONAL RATING — Proceed with caution, verify insurance</div>' : ''}
-      ${data.out_of_service ? '<div style="background:var(--red-bg);color:var(--red);padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;margin-top:12px;">&#128683; CARRIER IS OUT OF SERVICE — Cannot be used</div>' : ''}
-    </div>
-  `;
 }
 
 // --- Calculators ---
