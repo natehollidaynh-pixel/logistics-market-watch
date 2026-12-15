@@ -4285,6 +4285,12 @@ const STATE_CENTERS = {
 
 const PADD_NAMES = { 1:'East Coast (PADD 1)', 2:'Midwest (PADD 2)', 3:'Gulf Coast (PADD 3)', 4:'Rocky Mountain (PADD 4)', 5:'West Coast (PADD 5)' };
 const TZ_LABELS = { eastern:'Eastern', central:'Central', mountain:'Mountain', pacific:'Pacific', other:'Alaska/Hawaii' };
+const TZ_IANA = { eastern:'America/New_York', central:'America/Chicago', mountain:'America/Denver', pacific:'America/Los_Angeles', other:'Pacific/Honolulu' };
+let _clockTimer = null;
+function getTimeInZone(tz) {
+  const iana = tz === 'other' ? (window._lastStateId === 'AK' ? 'America/Anchorage' : 'Pacific/Honolulu') : TZ_IANA[tz];
+  return new Date().toLocaleTimeString('en-US', { timeZone: iana, hour: 'numeric', minute: '2-digit', hour12: true });
+}
 
 function renderUSMap() {
   const container = document.getElementById('us-map-container');
@@ -4370,18 +4376,26 @@ function openStatePopup(st) {
     <h3><span style="font-size:20px;padding:3px 8px;border-radius:4px;background:rgba(${st.tz==='eastern'?'76,175,80':st.tz==='central'?'255,193,7':st.tz==='mountain'?'255,152,0':st.tz==='pacific'?'244,67,54':'156,39,176'},0.3);">${st.id}</span> ${st.name}</h3>
     <div class="sd-grid">
       <div class="sd-card"><div class="sd-label">Capital</div><div class="sd-val">${st.cap}</div></div>
-      <div class="sd-card"><div class="sd-label">Time Zone</div><div class="sd-val">${TZ_LABELS[st.tz]}</div></div>
+      <div class="sd-card"><div class="sd-label">Time Zone</div><div class="sd-val">${TZ_LABELS[st.tz]} <span id="state-clock" style="color:var(--accent);margin-left:4px;">${getTimeInZone(st.tz)}</span></div></div>
       <div class="sd-card"><div class="sd-label">Diesel Region</div><div class="sd-val" style="font-size:11px;">${PADD_NAMES[st.padd]}</div></div>
       <div class="sd-card"><div class="sd-label">Weather</div><div class="sd-val" id="state-weather"><span class="spinner" style="width:12px;height:12px;"></span></div></div>
       <div class="sd-card" style="grid-column:1/-1;"><div class="sd-label">Diesel Price</div><div class="sd-val" id="state-diesel"><span class="spinner" style="width:12px;height:12px;"></span></div></div>
     </div>
   `;
   detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  window._lastStateId = st.id;
+  if (_clockTimer) clearInterval(_clockTimer);
+  _clockTimer = setInterval(() => {
+    const cl = document.getElementById('state-clock');
+    if (cl) cl.textContent = getTimeInZone(st.tz);
+    else { clearInterval(_clockTimer); _clockTimer = null; }
+  }, 1000);
   fetchStateWeather(st);
   fetchStateDiesel(st);
 }
 
 function closeStatePopup() {
+  if (_clockTimer) { clearInterval(_clockTimer); _clockTimer = null; }
   const detail = document.getElementById('state-detail');
   if (detail) detail.innerHTML = '';
   const svg = document.getElementById('us-map-svg');
