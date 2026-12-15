@@ -504,6 +504,36 @@ body {
 .rate-table .mid { color: var(--amber); }
 .rate-table .high { color: var(--red); }
 
+/* US Map */
+.map-container { padding: 8px 0; }
+.map-legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; justify-content: center; }
+.map-legend span { font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: var(--radius-sm); }
+.map-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-bottom: 16px; }
+.state-tile {
+  aspect-ratio: 1.2;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+  border-radius: 4px; cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  color: var(--text-primary);
+  position: relative;
+}
+.state-tile:hover { transform: scale(1.15); box-shadow: 0 2px 10px rgba(0,0,0,0.4); z-index: 2; }
+.tz-eastern { background: rgba(76,175,80,0.25); border: 1px solid rgba(76,175,80,0.45); }
+.tz-central { background: rgba(255,193,7,0.25); border: 1px solid rgba(255,193,7,0.45); }
+.tz-mountain { background: rgba(255,152,0,0.25); border: 1px solid rgba(255,152,0,0.45); }
+.tz-pacific { background: rgba(244,67,54,0.25); border: 1px solid rgba(244,67,54,0.45); }
+.tz-other { background: rgba(156,39,176,0.25); border: 1px solid rgba(156,39,176,0.45); }
+.state-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); width: calc(100% - 32px); max-width: 360px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); z-index: 2001; padding: 16px; }
+.state-popup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; }
+.state-popup h3 { font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.state-popup .sp-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-subtle); font-size: 12px; }
+.state-popup .sp-row:last-child { border-bottom: none; }
+.state-popup .sp-label { color: var(--text-tertiary); }
+.state-popup .sp-val { font-weight: 600; font-family: var(--mono); }
+#map-panel { display: none; }
+#map-panel.mobile-active { display: flex !important; position: fixed; top: 48px; left: 0; right: 0; bottom: 56px; z-index: 998; background: var(--surface); overflow-y: auto; flex-direction: column; }
+
 /* Badge/pill */
 .badge {
   display: inline-flex;
@@ -1933,6 +1963,24 @@ body {
 </div>
 
 <!-- Mobile Bottom Nav — Two floating buttons + glossary -->
+<!-- US Map Panel -->
+<div id="map-panel">
+  <div style="padding:16px;flex:1;overflow-y:auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <h2 style="font-size:15px;font-weight:700;letter-spacing:-0.2px;">US Map — Time Zones & Market Data</h2>
+    </div>
+    <div class="map-legend">
+      <span class="tz-eastern">Eastern</span>
+      <span class="tz-central">Central</span>
+      <span class="tz-mountain">Mountain</span>
+      <span class="tz-pacific">Pacific</span>
+      <span class="tz-other">AK/HI</span>
+    </div>
+    <div class="map-grid" id="us-map-grid"></div>
+    <div style="text-align:center;font-size:10px;color:var(--text-tertiary);margin-top:4px;">Click any state for details, weather & diesel prices</div>
+  </div>
+</div>
+
 <nav class="bottom-nav" style="display:none;">
   <button class="bottom-nav-btn active" data-tab="market" onclick="switchTab('market')" style="flex:1;">
     <svg viewBox="0 0 20 20" fill="none" style="width:24px;height:24px;"><path d="M2 16l5-7 3.5 3 7.5-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1941,6 +1989,10 @@ body {
   <button class="bottom-nav-btn" data-tab="spread" onclick="switchTab('spread')" style="flex:1;">
     <svg viewBox="0 0 20 20" fill="none" style="width:24px;height:24px;"><path d="M2 13l4-3 3 2 3-4 5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 8l4 1.5 3-3.5 3 1.5 5-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/></svg>
     Spread & Lanes
+  </button>
+  <button class="bottom-nav-btn" data-tab="map" onclick="switchTab('map')" style="flex:1;">
+    <svg viewBox="0 0 20 20" fill="none" style="width:24px;height:24px;"><path d="M1 5l6-3 6 3 6-3v13l-6 3-6-3-6 3V5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 2v13M13 5v13" stroke="currentColor" stroke-width="1.4"/></svg>
+    Map
   </button>
 </nav>
 
@@ -2301,12 +2353,20 @@ function switchTab(tab) {
   if (isMobile) {
     const rp = document.querySelector('.research-panel');
     const rsp = document.querySelector('.results-panel');
+    const mp = document.getElementById('map-panel');
     if (tab === 'lane') {
       rp.classList.add('mobile-active');
       rsp.classList.remove('mobile-active');
+      mp.classList.remove('mobile-active');
+    } else if (tab === 'map') {
+      rp.classList.remove('mobile-active');
+      rsp.classList.remove('mobile-active');
+      mp.classList.add('mobile-active');
+      if (!mp.dataset.init) { mp.dataset.init = '1'; renderUSMap(); }
     } else {
       rp.classList.remove('mobile-active');
       rsp.classList.add('mobile-active');
+      mp.classList.remove('mobile-active');
     }
     if (typeof dwChart !== 'undefined' && dwChart && tab === 'market') {
       setTimeout(() => { const c = document.getElementById('dw-chart'); if (c) dwChart.applyOptions({ width: c.clientWidth }); dwChart.timeScale().fitContent(); }, 50);
@@ -4095,6 +4155,167 @@ function initSpread() {
   pullLatestRates();
 }
 initSpread();
+
+// === US MAP ===
+const US_STATES = [
+  {id:'AL',name:'Alabama',tz:'central',cap:'Montgomery',lat:32.37,lon:-86.30,padd:3},
+  {id:'AK',name:'Alaska',tz:'other',cap:'Juneau',lat:58.30,lon:-134.42,padd:5},
+  {id:'AZ',name:'Arizona',tz:'mountain',cap:'Phoenix',lat:33.45,lon:-112.07,padd:5},
+  {id:'AR',name:'Arkansas',tz:'central',cap:'Little Rock',lat:34.75,lon:-92.29,padd:3},
+  {id:'CA',name:'California',tz:'pacific',cap:'Sacramento',lat:38.56,lon:-121.47,padd:5},
+  {id:'CO',name:'Colorado',tz:'mountain',cap:'Denver',lat:39.74,lon:-104.98,padd:4},
+  {id:'CT',name:'Connecticut',tz:'eastern',cap:'Hartford',lat:41.76,lon:-72.68,padd:1},
+  {id:'DE',name:'Delaware',tz:'eastern',cap:'Dover',lat:39.16,lon:-75.52,padd:1},
+  {id:'FL',name:'Florida',tz:'eastern',cap:'Tallahassee',lat:30.44,lon:-84.28,padd:1},
+  {id:'GA',name:'Georgia',tz:'eastern',cap:'Atlanta',lat:33.75,lon:-84.39,padd:1},
+  {id:'HI',name:'Hawaii',tz:'other',cap:'Honolulu',lat:21.31,lon:-157.86,padd:5},
+  {id:'ID',name:'Idaho',tz:'mountain',cap:'Boise',lat:43.62,lon:-116.20,padd:4},
+  {id:'IL',name:'Illinois',tz:'central',cap:'Springfield',lat:39.80,lon:-89.65,padd:2},
+  {id:'IN',name:'Indiana',tz:'eastern',cap:'Indianapolis',lat:39.77,lon:-86.16,padd:2},
+  {id:'IA',name:'Iowa',tz:'central',cap:'Des Moines',lat:41.59,lon:-93.62,padd:2},
+  {id:'KS',name:'Kansas',tz:'central',cap:'Topeka',lat:39.05,lon:-95.68,padd:2},
+  {id:'KY',name:'Kentucky',tz:'eastern',cap:'Frankfort',lat:38.20,lon:-84.87,padd:2},
+  {id:'LA',name:'Louisiana',tz:'central',cap:'Baton Rouge',lat:30.45,lon:-91.19,padd:3},
+  {id:'ME',name:'Maine',tz:'eastern',cap:'Augusta',lat:44.31,lon:-69.78,padd:1},
+  {id:'MD',name:'Maryland',tz:'eastern',cap:'Annapolis',lat:38.97,lon:-76.50,padd:1},
+  {id:'MA',name:'Massachusetts',tz:'eastern',cap:'Boston',lat:42.36,lon:-71.06,padd:1},
+  {id:'MI',name:'Michigan',tz:'eastern',cap:'Lansing',lat:42.73,lon:-84.56,padd:2},
+  {id:'MN',name:'Minnesota',tz:'central',cap:'Saint Paul',lat:44.95,lon:-93.09,padd:2},
+  {id:'MS',name:'Mississippi',tz:'central',cap:'Jackson',lat:32.30,lon:-90.18,padd:3},
+  {id:'MO',name:'Missouri',tz:'central',cap:'Jefferson City',lat:38.58,lon:-92.17,padd:2},
+  {id:'MT',name:'Montana',tz:'mountain',cap:'Helena',lat:46.60,lon:-112.04,padd:4},
+  {id:'NE',name:'Nebraska',tz:'central',cap:'Lincoln',lat:40.81,lon:-96.70,padd:2},
+  {id:'NV',name:'Nevada',tz:'pacific',cap:'Carson City',lat:39.16,lon:-119.77,padd:5},
+  {id:'NH',name:'New Hampshire',tz:'eastern',cap:'Concord',lat:43.21,lon:-71.54,padd:1},
+  {id:'NJ',name:'New Jersey',tz:'eastern',cap:'Trenton',lat:40.22,lon:-74.76,padd:1},
+  {id:'NM',name:'New Mexico',tz:'mountain',cap:'Santa Fe',lat:35.69,lon:-105.94,padd:3},
+  {id:'NY',name:'New York',tz:'eastern',cap:'Albany',lat:42.65,lon:-73.76,padd:1},
+  {id:'NC',name:'North Carolina',tz:'eastern',cap:'Raleigh',lat:35.78,lon:-78.64,padd:1},
+  {id:'ND',name:'North Dakota',tz:'central',cap:'Bismarck',lat:46.81,lon:-100.78,padd:2},
+  {id:'OH',name:'Ohio',tz:'eastern',cap:'Columbus',lat:39.96,lon:-82.99,padd:2},
+  {id:'OK',name:'Oklahoma',tz:'central',cap:'Oklahoma City',lat:35.47,lon:-97.52,padd:2},
+  {id:'OR',name:'Oregon',tz:'pacific',cap:'Salem',lat:44.94,lon:-123.03,padd:5},
+  {id:'PA',name:'Pennsylvania',tz:'eastern',cap:'Harrisburg',lat:40.26,lon:-76.88,padd:1},
+  {id:'RI',name:'Rhode Island',tz:'eastern',cap:'Providence',lat:41.82,lon:-71.41,padd:1},
+  {id:'SC',name:'South Carolina',tz:'eastern',cap:'Columbia',lat:34.00,lon:-81.03,padd:1},
+  {id:'SD',name:'South Dakota',tz:'central',cap:'Pierre',lat:44.37,lon:-100.35,padd:2},
+  {id:'TN',name:'Tennessee',tz:'central',cap:'Nashville',lat:36.17,lon:-86.78,padd:2},
+  {id:'TX',name:'Texas',tz:'central',cap:'Austin',lat:30.27,lon:-97.74,padd:3},
+  {id:'UT',name:'Utah',tz:'mountain',cap:'Salt Lake City',lat:40.76,lon:-111.89,padd:4},
+  {id:'VT',name:'Vermont',tz:'eastern',cap:'Montpelier',lat:44.26,lon:-72.58,padd:1},
+  {id:'VA',name:'Virginia',tz:'eastern',cap:'Richmond',lat:37.54,lon:-77.44,padd:1},
+  {id:'WA',name:'Washington',tz:'pacific',cap:'Olympia',lat:47.04,lon:-122.90,padd:5},
+  {id:'WV',name:'West Virginia',tz:'eastern',cap:'Charleston',lat:38.35,lon:-81.63,padd:1},
+  {id:'WI',name:'Wisconsin',tz:'central',cap:'Madison',lat:43.07,lon:-89.40,padd:2},
+  {id:'WY',name:'Wyoming',tz:'mountain',cap:'Cheyenne',lat:41.14,lon:-104.82,padd:4},
+  {id:'DC',name:'Washington D.C.',tz:'eastern',cap:'Washington',lat:38.90,lon:-77.04,padd:1},
+];
+
+const STATE_GRID = {
+  AK:[0,0],                                                                      ME:[11,0],
+  WI:[6,1],                                                            VT:[10,1], NH:[11,1],
+  WA:[0,2], ID:[1,2], MT:[2,2], ND:[3,2], MN:[4,2],       MI:[7,2],  NY:[9,2],  MA:[10,2],
+  OR:[0,3],            WY:[2,3], SD:[3,3], IA:[4,3], IL:[5,3], IN:[6,3], OH:[7,3], PA:[8,3], NJ:[9,3], CT:[10,3], RI:[11,3],
+            NV:[1,4],  UT:[2,4], CO:[3,4], NE:[4,4], MO:[5,4], KY:[6,4], WV:[7,4], VA:[8,4], MD:[9,4], DE:[10,4],
+  CA:[0,5], AZ:[1,5],  NM:[2,5], KS:[3,5], AR:[4,5], TN:[5,5], NC:[6,5], SC:[7,5],
+                                  OK:[3,6], MS:[4,6], AL:[5,6], GA:[6,6],         DC:[8,6],
+  HI:[0,7],                      TX:[3,7], LA:[4,7],                     FL:[8,7],
+};
+
+const PADD_NAMES = { 1:'East Coast (PADD 1)', 2:'Midwest (PADD 2)', 3:'Gulf Coast (PADD 3)', 4:'Rocky Mountain (PADD 4)', 5:'West Coast (PADD 5)' };
+const TZ_LABELS = { eastern:'Eastern', central:'Central', mountain:'Mountain', pacific:'Pacific', other:'Alaska/Hawaii' };
+
+function renderUSMap() {
+  const grid = document.getElementById('us-map-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const maxCol = 12, maxRow = 8;
+  const cells = {};
+  Object.entries(STATE_GRID).forEach(([id, [c, r]]) => { cells[r + ',' + c] = id; });
+  for (let r = 0; r < maxRow; r++) {
+    for (let c = 0; c < maxCol; c++) {
+      const id = cells[r + ',' + c];
+      if (id) {
+        const st = US_STATES.find(s => s.id === id);
+        const tile = document.createElement('div');
+        tile.className = 'state-tile tz-' + st.tz;
+        tile.textContent = id;
+        tile.style.gridColumn = (c + 1);
+        tile.style.gridRow = (r + 1);
+        tile.title = st.name;
+        tile.onclick = () => openStatePopup(st);
+        grid.appendChild(tile);
+      }
+    }
+  }
+}
+
+function openStatePopup(st) {
+  closeStatePopup();
+  const overlay = document.createElement('div');
+  overlay.className = 'state-popup-overlay';
+  overlay.onclick = closeStatePopup;
+  const popup = document.createElement('div');
+  popup.className = 'state-popup';
+  popup.innerHTML = `
+    <h3><span style="font-size:22px;padding:4px 8px;border-radius:4px;" class="tz-${st.tz}">${st.id}</span> ${st.name}</h3>
+    <div class="sp-row"><span class="sp-label">Capital</span><span class="sp-val">${st.cap}</span></div>
+    <div class="sp-row"><span class="sp-label">Time Zone</span><span class="sp-val">${TZ_LABELS[st.tz]}</span></div>
+    <div class="sp-row"><span class="sp-label">Diesel Region</span><span class="sp-val">${PADD_NAMES[st.padd]}</span></div>
+    <div class="sp-row"><span class="sp-label">Weather</span><span class="sp-val" id="state-weather"><span class="spinner" style="width:12px;height:12px;"></span> Loading...</span></div>
+    <div class="sp-row"><span class="sp-label">Diesel Price</span><span class="sp-val" id="state-diesel"><span class="spinner" style="width:12px;height:12px;"></span> Loading...</span></div>
+    <button onclick="closeStatePopup()" style="width:100%;margin-top:12px;padding:8px;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);cursor:pointer;font-size:12px;font-weight:600;">Close</button>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(popup);
+  fetchStateWeather(st);
+  fetchStateDiesel(st);
+}
+
+function closeStatePopup() {
+  document.querySelectorAll('.state-popup, .state-popup-overlay').forEach(e => e.remove());
+}
+
+async function fetchStateWeather(st) {
+  const el = document.getElementById('state-weather');
+  if (!el) return;
+  try {
+    const r = await fetch(`https://api.weather.gov/points/${st.lat},${st.lon}`, { headers: { 'User-Agent': 'LMW-App' } });
+    if (!r.ok) throw new Error('NWS');
+    const pts = await r.json();
+    const fUrl = pts.properties?.forecast;
+    if (!fUrl) throw new Error('No forecast');
+    const fr = await fetch(fUrl, { headers: { 'User-Agent': 'LMW-App' } });
+    if (!fr.ok) throw new Error('Forecast');
+    const fd = await fr.json();
+    const p = fd.properties?.periods?.[0];
+    if (p) {
+      el.innerHTML = `${p.temperature}°${p.temperatureUnit} — ${p.shortForecast}`;
+    } else {
+      el.textContent = 'N/A';
+    }
+  } catch {
+    el.textContent = 'Unavailable';
+  }
+}
+
+async function fetchStateDiesel(st) {
+  const el = document.getElementById('state-diesel');
+  if (!el) return;
+  try {
+    const r = await fetch('/api/auto-rates');
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    const diesel = d.trend?.diesel || d.history?.[d.history.length - 1]?.diesel;
+    if (diesel) {
+      el.textContent = '$' + diesel.toFixed(2) + '/gal (national avg)';
+    } else {
+      el.textContent = 'N/A';
+    }
+  } catch {
+    el.textContent = 'N/A';
+  }
+}
 
 // === MORNING BRIEF ===
 const BRIEF_KEY = 'lmw_briefs';
