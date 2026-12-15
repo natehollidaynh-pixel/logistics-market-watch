@@ -4391,13 +4391,36 @@ function closeStatePopup() {
 async function fetchStateWeather(st) {
   const el = document.getElementById('state-weather');
   if (!el) return;
+  const hdrs = { 'User-Agent': 'LMW-App' };
   try {
-    const r = await fetch(`https://api.weather.gov/points/${st.lat},${st.lon}`, { headers: { 'User-Agent': 'LMW-App' } });
+    const r = await fetch(`https://api.weather.gov/points/${st.lat},${st.lon}`, { headers: hdrs });
     if (!r.ok) throw new Error('NWS');
     const pts = await r.json();
+    const stationsUrl = pts.properties?.observationStations;
+    if (stationsUrl) {
+      const sr = await fetch(stationsUrl, { headers: hdrs });
+      if (sr.ok) {
+        const sd = await sr.json();
+        const stationId = sd.features?.[0]?.properties?.stationIdentifier;
+        if (stationId) {
+          const or = await fetch(`https://api.weather.gov/stations/${stationId}/observations/latest`, { headers: hdrs });
+          if (or.ok) {
+            const od = await or.json();
+            const op = od.properties;
+            const tempC = op?.temperature?.value;
+            const desc = op?.textDescription || op?.icon?.split('/').pop()?.split('?')[0]?.replace(/_/g,' ')?.replace(/,.*/, '') || 'Current';
+            if (tempC !== null && tempC !== undefined) {
+              const tempF = Math.round(tempC * 9 / 5 + 32);
+              el.innerHTML = `${tempF}°F — ${desc}`;
+              return;
+            }
+          }
+        }
+      }
+    }
     const fUrl = pts.properties?.forecast;
     if (!fUrl) throw new Error('No forecast');
-    const fr = await fetch(fUrl, { headers: { 'User-Agent': 'LMW-App' } });
+    const fr = await fetch(fUrl, { headers: hdrs });
     if (!fr.ok) throw new Error('Forecast');
     const fd = await fr.json();
     const p = fd.properties?.periods?.[0];
