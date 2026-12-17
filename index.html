@@ -536,6 +536,60 @@ body {
 #tab-map { display: none; flex-direction: column; }
 #tab-map.active { display: flex !important; }
 
+/* Map Quiz */
+.map-mode-bar { display: flex; gap: 6px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+.map-mode-btn { font-size: 11px; font-weight: 600; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface-raised); color: var(--text-secondary); cursor: pointer; transition: all 0.15s; }
+.map-mode-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.map-mode-btn:hover:not(.active) { background: var(--accent-bg); color: var(--accent); }
+.quiz-region-bar { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+.quiz-region-btn { font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-raised); color: var(--text-secondary); cursor: pointer; transition: all 0.15s; }
+.quiz-region-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+.quiz-region-btn.tz-e.active { background: rgba(76,175,80,0.8); border-color: rgba(76,175,80,0.9); color: #fff; }
+.quiz-region-btn.tz-c.active { background: rgba(255,193,7,0.8); border-color: rgba(255,193,7,0.9); color: #000; }
+.quiz-region-btn.tz-m.active { background: rgba(255,152,0,0.8); border-color: rgba(255,152,0,0.9); color: #fff; }
+.quiz-region-btn.tz-p.active { background: rgba(244,67,54,0.8); border-color: rgba(244,67,54,0.9); color: #fff; }
+.quiz-region-btn.tz-o.active { background: rgba(156,39,176,0.8); border-color: rgba(156,39,176,0.9); color: #fff; }
+#quiz-hud-bar { display: none; background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 8px; }
+#quiz-hud-bar.active { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
+.quiz-prompt { display: flex; align-items: center; gap: 8px; }
+.quiz-prompt-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-tertiary); }
+.quiz-prompt-badge { font-size: 18px; font-weight: 800; padding: 4px 16px; border-radius: var(--radius-sm); background: var(--accent); color: #fff; font-family: var(--mono); letter-spacing: 1px; min-width: 60px; text-align: center; }
+.quiz-prompt-badge.name-mode { font-size: 14px; letter-spacing: 0; font-family: var(--sans); }
+.quiz-stats { display: flex; gap: 14px; align-items: center; }
+.quiz-stat { text-align: center; }
+.quiz-stat-label { font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--text-tertiary); letter-spacing: 0.5px; }
+.quiz-stat-val { font-size: 14px; font-weight: 800; font-family: var(--mono); }
+.quiz-stat-val.acc { color: var(--green); }
+.quiz-stat-val.streak { color: var(--accent); }
+.quiz-feedback { font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: var(--radius-sm); text-align: center; margin-bottom: 6px; transition: all 0.15s; }
+.quiz-feedback.neutral { background: var(--surface-raised); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+.quiz-feedback.success { background: var(--green-bg); color: var(--green); border: 1px solid rgba(5,150,105,0.3); }
+.quiz-feedback.error { background: var(--red-bg); color: var(--red); border: 1px solid rgba(220,38,38,0.3); }
+.quiz-feedback.warning { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(217,119,6,0.3); }
+.quiz-hint-btn { font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid rgba(217,119,6,0.3); background: var(--amber-bg); color: var(--amber); cursor: pointer; transition: all 0.15s; }
+.quiz-hint-btn:hover { background: rgba(217,119,6,0.15); }
+.quiz-restart-btn { font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-raised); color: var(--text-secondary); cursor: pointer; }
+.quiz-restart-btn:hover { background: var(--accent-bg); color: var(--accent); }
+#us-map-svg .state-path.quiz-correct { fill: rgba(5,150,105,0.5) !important; stroke: rgba(5,150,105,0.8) !important; stroke-width: 2; }
+#us-map-svg .state-path.quiz-assisted { fill: rgba(217,119,6,0.5) !important; stroke: rgba(217,119,6,0.8) !important; stroke-width: 2; }
+#us-map-svg .state-path.quiz-wrong-flash { fill: rgba(220,38,38,0.6) !important; animation: quizShake 0.3s ease-in-out; }
+#us-map-svg .state-path.quiz-hint-pulse { fill: rgba(250,204,21,0.6) !important; stroke: rgba(133,77,14,0.8) !important; stroke-width: 2.5 !important; animation: quizPulse 1s infinite ease-in-out; }
+@keyframes quizShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-2px)} 75%{transform:translateX(2px)} }
+@keyframes quizPulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+#quiz-summary-modal { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; z-index: 20; box-shadow: var(--shadow-lg); max-width: 340px; width: 90%; text-align: center; }
+#quiz-summary-modal.active { display: block; }
+.quiz-grade { font-size: 36px; font-weight: 800; font-family: var(--mono); margin: 8px 0; }
+.quiz-missed-chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 8px 0; max-height: 100px; overflow-y: auto; }
+.quiz-missed-chip { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 12px; background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(217,119,6,0.3); }
+.quiz-modal-btn { font-size: 12px; font-weight: 700; padding: 8px 16px; border-radius: var(--radius-sm); border: none; cursor: pointer; margin: 4px; transition: all 0.15s; }
+.quiz-modal-btn.primary { background: var(--accent); color: #fff; }
+.quiz-modal-btn.primary:hover { background: var(--accent-hover); }
+.quiz-modal-btn.secondary { background: var(--surface-raised); color: var(--text-secondary); border: 1px solid var(--border); }
+.quiz-modal-btn.secondary:hover { background: var(--accent-bg); color: var(--accent); }
+.quiz-prompt-type-bar { display: flex; gap: 4px; margin-left: 8px; }
+.quiz-prompt-type-btn { font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-raised); color: var(--text-secondary); cursor: pointer; }
+.quiz-prompt-type-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
 /* Badge/pill */
 .badge {
   display: inline-flex;
@@ -1999,18 +2053,74 @@ body {
       <!-- Map Tab -->
       <div class="tab-content" id="tab-map">
         <div style="padding:16px;flex:1;overflow-y:auto;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-            <h2 style="font-size:15px;font-weight:700;letter-spacing:-0.2px;">US Map — Time Zones & Market Data</h2>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <h2 style="font-size:15px;font-weight:700;letter-spacing:-0.2px;">US Map</h2>
+            <div class="map-mode-bar" style="margin-bottom:0;">
+              <button class="map-mode-btn active" id="map-mode-explore" onclick="setMapMode('explore')">Explore</button>
+              <button class="map-mode-btn" id="map-mode-quiz" onclick="setMapMode('quiz')">Quiz</button>
+            </div>
           </div>
-          <div class="map-legend" id="map-legend">
-            <span class="tz-pacific" onclick="zoomTimezone('pacific')">Pacific</span>
-            <span class="tz-mountain" onclick="zoomTimezone('mountain')">Mountain</span>
-            <span class="tz-central" onclick="zoomTimezone('central')">Central</span>
-            <span class="tz-eastern" onclick="zoomTimezone('eastern')">Eastern</span>
-            <span class="tz-other" onclick="zoomTimezone('other')">AK/HI</span>
+
+          <!-- Explore mode controls -->
+          <div id="map-explore-controls">
+            <div class="map-legend" id="map-legend">
+              <span class="tz-pacific" onclick="zoomTimezone('pacific')">Pacific</span>
+              <span class="tz-mountain" onclick="zoomTimezone('mountain')">Mountain</span>
+              <span class="tz-central" onclick="zoomTimezone('central')">Central</span>
+              <span class="tz-eastern" onclick="zoomTimezone('eastern')">Eastern</span>
+              <span class="tz-other" onclick="zoomTimezone('other')">AK/HI</span>
+            </div>
           </div>
-          <div id="us-map-container" style="width:100%;overflow:hidden;"></div>
-          <div style="text-align:center;font-size:10px;color:var(--text-tertiary);margin-top:4px;">Click any state for details &bull; Click a timezone to zoom</div>
+
+          <!-- Quiz mode controls -->
+          <div id="map-quiz-controls" style="display:none;">
+            <div class="quiz-region-bar" id="quiz-region-bar">
+              <button class="quiz-region-btn active" onclick="setQuizRegion('all')">All 50</button>
+              <button class="quiz-region-btn tz-p" onclick="setQuizRegion('pacific')">Pacific</button>
+              <button class="quiz-region-btn tz-m" onclick="setQuizRegion('mountain')">Mountain</button>
+              <button class="quiz-region-btn tz-c" onclick="setQuizRegion('central')">Central</button>
+              <button class="quiz-region-btn tz-e" onclick="setQuizRegion('eastern')">Eastern</button>
+              <button class="quiz-region-btn tz-o" onclick="setQuizRegion('other')">AK/HI</button>
+              <button class="quiz-region-btn" onclick="setQuizRegion('missed')" id="quiz-drill-missed-btn" style="display:none;">Drill Missed</button>
+            </div>
+            <div class="quiz-prompt-type-bar" id="quiz-prompt-type-bar" style="margin-bottom:6px;">
+              <span style="font-size:10px;font-weight:600;color:var(--text-tertiary);margin-right:4px;">Show:</span>
+              <button class="quiz-prompt-type-btn active" id="qpt-abbr" onclick="setQuizPromptType('abbr')">Abbreviation</button>
+              <button class="quiz-prompt-type-btn" id="qpt-name" onclick="setQuizPromptType('name')">State Name</button>
+            </div>
+            <div id="quiz-hud-bar" class="active">
+              <div class="quiz-prompt">
+                <div>
+                  <div class="quiz-prompt-label" id="quiz-prompt-label">Find State</div>
+                </div>
+                <div class="quiz-prompt-badge" id="quiz-prompt-badge">--</div>
+                <button class="quiz-hint-btn" id="quiz-hint-btn" onclick="quizGiveHint()">Region Hint</button>
+              </div>
+              <div class="quiz-stats">
+                <div class="quiz-stat"><div class="quiz-stat-label">Progress</div><div class="quiz-stat-val" id="quiz-progress">0/0</div></div>
+                <div class="quiz-stat"><div class="quiz-stat-label">1st-Try</div><div class="quiz-stat-val acc" id="quiz-accuracy">--</div></div>
+                <div class="quiz-stat"><div class="quiz-stat-label">Streak</div><div class="quiz-stat-val streak" id="quiz-streak">0</div></div>
+                <div class="quiz-stat"><div class="quiz-stat-label">Time</div><div class="quiz-stat-val" id="quiz-timer">0:00</div></div>
+                <button class="quiz-restart-btn" onclick="restartQuiz()" title="Restart">&#8635;</button>
+              </div>
+            </div>
+            <div class="quiz-feedback neutral" id="quiz-feedback">Click on the correct state on the map</div>
+          </div>
+
+          <div style="position:relative;">
+            <div id="us-map-container" style="width:100%;overflow:hidden;"></div>
+            <div id="quiz-summary-modal">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-tertiary);letter-spacing:1px;">Round Complete</div>
+              <div class="quiz-grade" id="quiz-grade">100%</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;" id="quiz-summary-sub">50/50 first try</div>
+              <div class="quiz-missed-chips" id="quiz-missed-chips"></div>
+              <div style="margin-top:10px;">
+                <button class="quiz-modal-btn secondary" id="quiz-drill-btn" onclick="quizDrillMissed()" style="display:none;">Drill Missed</button>
+                <button class="quiz-modal-btn primary" onclick="restartQuiz()">Play Again</button>
+              </div>
+            </div>
+          </div>
+          <div id="map-explore-footer" style="text-align:center;font-size:10px;color:var(--text-tertiary);margin-top:4px;">Click any state for details &bull; Click a timezone to zoom</div>
           <div id="state-detail"></div>
         </div>
       </div>
@@ -4341,7 +4451,7 @@ function renderUSMap() {
     path.setAttribute('d', d);
     path.setAttribute('class', 'state-path tz-' + st.tz);
     path.setAttribute('data-state', st.id);
-    path.onclick = () => openStatePopup(st);
+    path.onclick = () => handleMapStateClick(st);
     const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
     title.textContent = st.name;
     path.appendChild(title);
@@ -4498,6 +4608,342 @@ async function fetchStateDiesel(st) {
   } catch {
     el.textContent = 'N/A';
   }
+}
+
+// === MAP QUIZ ENGINE ===
+let _mapMode = 'explore'; // 'explore' | 'quiz'
+let _quizRegion = 'all';
+let _quizPromptType = 'abbr'; // 'abbr' | 'name'
+let _quizQueue = [];
+let _quizIndex = 0;
+let _quizAttempts = 0;
+let _quizFirstTry = 0;
+let _quizStreak = 0;
+let _quizBestStreak = 0;
+let _quizMissed = new Set();
+let _quizSolved = {};
+let _quizTransitioning = false;
+let _quizTimer = null;
+let _quizElapsed = 0;
+let _quizMissedList = [];
+
+function handleMapStateClick(st) {
+  if (_mapMode === 'quiz') {
+    quizHandleClick(st.id);
+  } else {
+    openStatePopup(st);
+  }
+}
+
+function setMapMode(mode) {
+  _mapMode = mode;
+  document.getElementById('map-mode-explore').classList.toggle('active', mode === 'explore');
+  document.getElementById('map-mode-quiz').classList.toggle('active', mode === 'quiz');
+  document.getElementById('map-explore-controls').style.display = mode === 'explore' ? '' : 'none';
+  document.getElementById('map-quiz-controls').style.display = mode === 'quiz' ? '' : 'none';
+  document.getElementById('map-explore-footer').style.display = mode === 'explore' ? '' : 'none';
+  document.getElementById('state-detail').innerHTML = '';
+  document.getElementById('quiz-summary-modal').classList.remove('active');
+
+  if (mode === 'quiz') {
+    quizResetMapVisuals();
+    startQuiz();
+  } else {
+    quizResetMapVisuals();
+    quizStopTimer();
+    if (_activeZone) { _activeZone = null; }
+    const svg = document.getElementById('us-map-svg');
+    if (svg) {
+      svg.setAttribute('viewBox', '0 0 960 600');
+      svg.querySelectorAll('.state-path').forEach(p => {
+        p.classList.remove('dimmed','quiz-correct','quiz-assisted','quiz-wrong-flash','quiz-hint-pulse');
+      });
+      svg.querySelectorAll('.state-label').forEach(t => t.classList.remove('dimmed'));
+    }
+    const btns = document.querySelectorAll('#map-legend span');
+    btns.forEach(b => b.classList.remove('active'));
+  }
+}
+
+function setQuizRegion(region) {
+  if (region === 'missed') {
+    if (_quizMissedList.length === 0) return;
+  }
+  _quizRegion = region;
+  document.querySelectorAll('.quiz-region-btn').forEach(b => b.classList.remove('active'));
+  const labels = { all: 'All 50', pacific: 'Pacific', mountain: 'Mountain', central: 'Central', eastern: 'Eastern', other: 'AK/HI', missed: 'Drill Missed' };
+  document.querySelectorAll('.quiz-region-btn').forEach(b => {
+    if (b.textContent.trim() === labels[region]) b.classList.add('active');
+  });
+  startQuiz();
+}
+
+function setQuizPromptType(type) {
+  _quizPromptType = type;
+  document.getElementById('qpt-abbr').classList.toggle('active', type === 'abbr');
+  document.getElementById('qpt-name').classList.toggle('active', type === 'name');
+  if (_mapMode === 'quiz' && _quizIndex < _quizQueue.length) loadQuizPrompt();
+}
+
+function shuffleArr(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function getStatesForRegion(region) {
+  if (region === 'all') return US_STATES.filter(s => s.id !== 'DC');
+  if (region === 'missed') return _quizMissedList.map(id => US_STATES.find(s => s.id === id)).filter(Boolean);
+  return US_STATES.filter(s => s.tz === region && s.id !== 'DC');
+}
+
+function startQuiz() {
+  quizStopTimer();
+  quizResetMapVisuals();
+  document.getElementById('quiz-summary-modal').classList.remove('active');
+
+  const states = getStatesForRegion(_quizRegion);
+  _quizQueue = shuffleArr(states.map(s => s.id));
+  _quizIndex = 0;
+  _quizAttempts = 0;
+  _quizFirstTry = 0;
+  _quizStreak = 0;
+  _quizBestStreak = 0;
+  _quizMissed = new Set();
+  _quizSolved = {};
+  _quizTransitioning = false;
+
+  if (_quizRegion !== 'all' && _quizRegion !== 'missed') {
+    const svg = document.getElementById('us-map-svg');
+    if (svg) {
+      svg.setAttribute('viewBox', TZ_VIEWBOX[_quizRegion] || '0 0 960 600');
+      svg.querySelectorAll('.state-path').forEach(p => {
+        const sid = p.getAttribute('data-state');
+        const st = US_STATES.find(s => s.id === sid);
+        if (st && st.tz !== _quizRegion) p.classList.add('dimmed');
+      });
+      svg.querySelectorAll('.state-label').forEach(t => {
+        const sid = t.textContent;
+        const st = US_STATES.find(s => s.id === sid);
+        if (st && st.tz !== _quizRegion) t.classList.add('dimmed');
+      });
+    }
+  } else {
+    const svg = document.getElementById('us-map-svg');
+    if (svg) svg.setAttribute('viewBox', '0 0 960 600');
+  }
+
+  quizHideLabels();
+  quizStartTimer();
+  loadQuizPrompt();
+}
+
+function restartQuiz() {
+  document.getElementById('quiz-summary-modal').classList.remove('active');
+  startQuiz();
+}
+
+function quizHideLabels() {
+  const svg = document.getElementById('us-map-svg');
+  if (!svg) return;
+  svg.querySelectorAll('.state-label').forEach(t => {
+    const sid = t.textContent;
+    if (!_quizSolved[sid]) t.style.opacity = '0';
+  });
+}
+
+function quizResetMapVisuals() {
+  const svg = document.getElementById('us-map-svg');
+  if (!svg) return;
+  svg.querySelectorAll('.state-path').forEach(p => {
+    p.classList.remove('quiz-correct','quiz-assisted','quiz-wrong-flash','quiz-hint-pulse','dimmed','selected');
+  });
+  svg.querySelectorAll('.state-label').forEach(t => {
+    t.style.opacity = '';
+    t.classList.remove('dimmed');
+  });
+}
+
+function loadQuizPrompt() {
+  if (_quizIndex >= _quizQueue.length) {
+    quizFinishRound();
+    return;
+  }
+  const targetId = _quizQueue[_quizIndex];
+  const st = US_STATES.find(s => s.id === targetId);
+  if (!st) return;
+  _quizAttempts = 0;
+  _quizTransitioning = false;
+
+  const badge = document.getElementById('quiz-prompt-badge');
+  if (_quizPromptType === 'name') {
+    badge.textContent = st.name;
+    badge.classList.add('name-mode');
+  } else {
+    badge.textContent = st.id;
+    badge.classList.remove('name-mode');
+  }
+  document.getElementById('quiz-prompt-label').textContent = 'Find State';
+  document.getElementById('quiz-hint-btn').textContent = 'Region Hint';
+  setQuizFeedback('Click on <strong>' + (_quizPromptType === 'name' ? st.name : st.id) + '</strong> on the map', 'neutral');
+  updateQuizStats();
+}
+
+function quizHandleClick(clickedId) {
+  if (_quizTransitioning || _quizIndex >= _quizQueue.length) return;
+  if (_quizSolved[clickedId]) return;
+
+  const targetId = _quizQueue[_quizIndex];
+  const targetSt = US_STATES.find(s => s.id === targetId);
+  const clickedSt = US_STATES.find(s => s.id === clickedId);
+
+  if (clickedId === targetId) {
+    _quizTransitioning = true;
+    const isFirst = _quizAttempts === 0;
+    if (isFirst) {
+      _quizFirstTry++;
+      _quizStreak++;
+      if (_quizStreak > _quizBestStreak) _quizBestStreak = _quizStreak;
+      _quizSolved[targetId] = 'first';
+      quizMarkState(targetId, true);
+      setQuizFeedback('Correct! <strong>' + targetSt.name + ' (' + targetSt.id + ')</strong> — ' + getTzLabel(targetSt.tz), 'success');
+    } else {
+      _quizSolved[targetId] = 'assisted';
+      quizMarkState(targetId, false);
+      setQuizFeedback('Got it! <strong>' + targetSt.name + ' (' + targetSt.id + ')</strong> — ' + (targetSt.cap || ''), 'warning');
+    }
+    _quizIndex++;
+    updateQuizStats();
+    setTimeout(() => loadQuizPrompt(), isFirst ? 600 : 1100);
+  } else {
+    _quizAttempts++;
+    _quizStreak = 0;
+    _quizMissed.add(targetId);
+    quizFlashWrong(clickedId);
+    if (_quizAttempts >= 2) {
+      quizPulseTarget(targetId);
+      setQuizFeedback('That was <strong>' + clickedSt.name + ' (' + clickedSt.id + ')</strong>. Look for the pulsing gold state!', 'error');
+    } else {
+      setQuizFeedback('Nope — that was <strong>' + clickedSt.name + ' (' + clickedSt.id + ')</strong>. Try again!', 'error');
+    }
+    updateQuizStats();
+  }
+}
+
+function getTzLabel(tz) {
+  const labels = { eastern: 'Eastern', central: 'Central', mountain: 'Mountain', pacific: 'Pacific', other: 'AK/HI' };
+  return labels[tz] || tz;
+}
+
+function quizMarkState(id, isFirst) {
+  const svg = document.getElementById('us-map-svg');
+  if (!svg) return;
+  const path = svg.querySelector('.state-path[data-state="' + id + '"]');
+  if (path) {
+    path.classList.remove('quiz-hint-pulse','quiz-wrong-flash');
+    path.classList.add(isFirst ? 'quiz-correct' : 'quiz-assisted');
+  }
+  const label = svg.querySelector('.state-label');
+  svg.querySelectorAll('.state-label').forEach(t => {
+    if (t.textContent === id) t.style.opacity = '1';
+  });
+}
+
+function quizFlashWrong(id) {
+  const svg = document.getElementById('us-map-svg');
+  if (!svg) return;
+  const path = svg.querySelector('.state-path[data-state="' + id + '"]');
+  if (path && !_quizSolved[id]) {
+    path.classList.add('quiz-wrong-flash');
+    setTimeout(() => path.classList.remove('quiz-wrong-flash'), 400);
+  }
+}
+
+function quizPulseTarget(id) {
+  const svg = document.getElementById('us-map-svg');
+  if (!svg) return;
+  const path = svg.querySelector('.state-path[data-state="' + id + '"]');
+  if (path && !_quizSolved[id]) path.classList.add('quiz-hint-pulse');
+}
+
+function quizGiveHint() {
+  if (_quizTransitioning || _quizIndex >= _quizQueue.length) return;
+  const targetId = _quizQueue[_quizIndex];
+  const st = US_STATES.find(s => s.id === targetId);
+  if (!st) return;
+  if (_quizAttempts === 0) {
+    _quizAttempts = 1;
+    _quizMissed.add(targetId);
+  }
+  document.getElementById('quiz-hint-btn').textContent = getTzLabel(st.tz);
+  const label = _quizPromptType === 'name' ? st.name : st.id;
+  setQuizFeedback('Hint: <strong>' + label + '</strong> is in the <strong>' + getTzLabel(st.tz) + '</strong> timezone — ' + (st.cap ? 'Capital: ' + st.cap : ''), 'warning');
+  updateQuizStats();
+}
+
+function setQuizFeedback(html, type) {
+  const el = document.getElementById('quiz-feedback');
+  el.innerHTML = html;
+  el.className = 'quiz-feedback ' + type;
+}
+
+function updateQuizStats() {
+  document.getElementById('quiz-progress').textContent = Math.min(_quizIndex, _quizQueue.length) + '/' + _quizQueue.length;
+  const acc = _quizIndex > 0 ? Math.round((_quizFirstTry / _quizIndex) * 100) + '%' : '--';
+  document.getElementById('quiz-accuracy').textContent = acc;
+  document.getElementById('quiz-streak').textContent = _quizStreak;
+}
+
+function quizStartTimer() {
+  quizStopTimer();
+  _quizElapsed = 0;
+  document.getElementById('quiz-timer').textContent = '0:00';
+  _quizTimer = setInterval(() => {
+    _quizElapsed++;
+    const m = Math.floor(_quizElapsed / 60);
+    const s = String(_quizElapsed % 60).padStart(2, '0');
+    document.getElementById('quiz-timer').textContent = m + ':' + s;
+  }, 1000);
+}
+
+function quizStopTimer() {
+  if (_quizTimer) { clearInterval(_quizTimer); _quizTimer = null; }
+}
+
+function quizFinishRound() {
+  quizStopTimer();
+  const total = _quizQueue.length;
+  const acc = total > 0 ? Math.round((_quizFirstTry / total) * 100) : 0;
+  document.getElementById('quiz-grade').textContent = acc + '%';
+  document.getElementById('quiz-summary-sub').textContent = _quizFirstTry + '/' + total + ' first try · Best streak: ' + _quizBestStreak + ' · Time: ' + document.getElementById('quiz-timer').textContent;
+
+  _quizMissedList = Array.from(_quizMissed);
+  const chips = document.getElementById('quiz-missed-chips');
+  if (_quizMissedList.length > 0) {
+    chips.innerHTML = _quizMissedList.map(id => {
+      const st = US_STATES.find(s => s.id === id);
+      return '<span class="quiz-missed-chip">' + id + ' · ' + (st ? st.name : '') + '</span>';
+    }).join('');
+    document.getElementById('quiz-drill-btn').style.display = '';
+    document.getElementById('quiz-drill-missed-btn').style.display = '';
+  } else {
+    chips.innerHTML = '<span style="font-size:11px;color:var(--green);font-weight:700;">Perfect score!</span>';
+    document.getElementById('quiz-drill-btn').style.display = 'none';
+    document.getElementById('quiz-drill-missed-btn').style.display = 'none';
+  }
+  document.getElementById('quiz-summary-modal').classList.add('active');
+}
+
+function quizDrillMissed() {
+  if (_quizMissedList.length === 0) return;
+  document.getElementById('quiz-summary-modal').classList.remove('active');
+  _quizRegion = 'missed';
+  document.querySelectorAll('.quiz-region-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('quiz-drill-missed-btn').classList.add('active');
+  startQuiz();
 }
 
 // === MORNING BRIEF ===
